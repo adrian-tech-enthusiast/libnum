@@ -15,28 +15,37 @@ is one header, so the compiler can place each function's code where it is called
   `num_is_finite_non_negative()` let neither of them through.
 - **Steps with the bits of a plain loop:** each one goes from the first value to the last one, and
   rounds after each operation. So a loop that was written out can be replaced, and no result
-  changes.
+  changes, as long as the compiler doesn't join a product with the sum behind it. It doesn't with
+  `-ffp-contract=off`, and `gcc` doesn't with `-std=c11` either.
 - **Results in the place of an input:** `num_add(sums, values, sums, count)` adds to `sums`.
-- **Nothing to link but the math library:** no library file, no global state, no allocation.
+- **Nothing to link, or at most the math library:** `gcc` with glibc doesn't need that one either.
+  There is no library file, no global state and no allocation.
 
 **What belongs here:** a question about plain numbers, a short calculation with a few of them, or a
-step with a plain array of them, that any program could need. **What doesn't:** anything that keeps
-something between two calls, memory, random numbers, text, statistics beyond a mean, or the methods
-of one field, such as a statistical test.
+step with a plain array of them, that any program could need. A function stays when several programs
+or libraries need it, also when it is one comparison: it has one name then, and the same answer for
+NaN everywhere.
+
+**What doesn't:** anything that keeps something between two calls, memory, random numbers, text,
+statistics beyond a mean, or the methods of one field, such as a statistical test. The mixing of a
+word is here although random numbers aren't: a generator keeps a state between two calls, and
+`num_mix64()` keeps nothing. Hash tables and seeds need it too.
 
 ## Standards and papers
 
 | Source | What the library takes from it | Where |
 |---|---|---|
-| Sebastiano Vigna, [SplitMix64](https://prng.di.unimi.it/splitmix.c), his code (2015) | the shifts and the factors that mix a word | `num_mix64()` |
-| Guy L. Steele Jr., Doug Lea and Christine H. Flood, [Fast Splittable Pseudorandom Number Generators](https://doi.org/10.1145/2714064.2660195) (OOPSLA, 2014), figure 16 | the same function, which is `mix64variant13()` there | `num_mix64()` |
+| David Stafford, [Better Bit Mixing](https://zimbry.blogspot.com/2011/09/better-bit-mixing-improving-on.html) (2011) | the shifts and the factors that mix a word: his Mix13 | `num_mix64()` |
+| Sebastiano Vigna, [SplitMix64](https://prng.di.unimi.it/splitmix.c), his code (2015) | the same function in C, as the last step of a generator | `num_mix64()` |
+| Guy L. Steele Jr., Doug Lea and Christine H. Flood, [Fast Splittable Pseudorandom Number Generators](https://doi.org/10.1145/2714064.2660195) (OOPSLA, 2014), figure 16 | the same function, which is `mix64variant13()` there and names Stafford | `num_mix64()` |
 
-What is different: `num_mix64()` only mixes. The generator of both sources also adds a constant to
-its state before each number, and a program does that itself.
+What is different: `num_mix64()` only mixes. SplitMix64 also adds a constant to its state before
+each number, and a program does that itself. The generator of the paper makes its numbers with
+another function, `mix64()`, so they are other numbers.
 
 ## Requirements
 
-You need a C11 compiler, such as `gcc` or `clang`, and the math library that comes with it. The
+You need a C11 compiler, such as `gcc` or `clang`, and the standard library that comes with it. The
 header stops the compiler with a message in two cases:
 
 - **`-ffast-math` or `-ffinite-math-only`:** the compiler then takes every number for finite, and
@@ -44,7 +53,9 @@ header stops the compiler with a message in two cases:
 - **A `double` that isn't the usual one of 64 bits.**
 
 Compile with `-ffp-contract=off` when a result has to have the same bits on each machine. Without
-it, gcc may join a product and the sum behind it into one step, which rounds once and not twice.
+it, a compiler may join a product and the sum behind it into one step, which rounds once and not
+twice. `gcc` does so without a `-std` option, where the processor can, and not with `-std=c11`.
+`clang` does so in `num_interpolate()`, with `-std=c11` too.
 
 ## Installation
 
@@ -145,7 +156,7 @@ have a count each:
 | `int num_holds_size(size_t size, const size_t *sizes, size_t count)` | is this size one of them? |
 | `size_t num_count_size(size_t size, const size_t *sizes, size_t count)` | how many times is this size there? |
 | `int num_have_same_sizes(const size_t *first, const size_t *second, size_t count)` | do two short arrays hold the same sizes, in whatever order? |
-| `size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do the two arrays share? |
+| `size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do two sets share? |
 | `size_t num_find_largest(const double *values, size_t count)` | the place of the largest value; `count` when there is none |
 | `double num_sum(const double *values, size_t count)`, `num_sumf()`, `num_suml()` | the sum; the one of floats is a `double` |
 | `double num_mean(const double *values, size_t count)` | the sum, divided by how many values there are; NaN without a value |
@@ -176,10 +187,11 @@ the last argument:
 ## How it is built
 
 The library is one header, so a program installs it by copying one file. It has five parts, in the
-order of the tables above. Most functions stand alone. Four call another one of the header:
-`num_are_probabilities()` asks `num_is_probability()` for each value, and
-`num_are_finite_non_negative()` asks `num_is_finite_non_negative()`. `num_mean()` begins with
-`num_sum()`, and `num_have_same_sizes()` compares two answers of `num_count_size()`.
+order of the tables above. Most functions stand alone. Six call another one of the header:
+`num_are_probabilities()` asks `num_is_probability()` for each value, and so do its forms for
+`float` and `long double` with theirs. `num_are_finite_non_negative()` asks
+`num_is_finite_non_negative()`. `num_mean()` begins with `num_sum()`, and `num_have_same_sizes()`
+compares two answers of `num_count_size()`.
 
 A function comes for `double`. It has a second and a third form, with the suffixes `f` and `l`,
 only where a program needs them. Their code is the same, so a change in one belongs into the others

@@ -30,7 +30,8 @@
  *
  * Each step rounds on its own, from the first value to the last one. So a result has the same
  * bits as a loop that was written out. A product that is added is two steps, and a compiler may
- * join them: with -ffp-contract=off it doesn't, and what the caller is compiled with decides.
+ * join them. With -ffp-contract=off it doesn't, and gcc doesn't with -std=c11 either. What the
+ * caller is compiled with decides.
  */
 
 #ifndef NUM_H
@@ -159,7 +160,7 @@ static inline int num_is_between(double value, double smallest, double largest) 
 
 /**
  * Cut a number to two bounds: one below the smallest gives the smallest, and one above the
- * largest gives the largest.
+ * largest gives the largest. A bound that is NaN cuts nothing, and the other one still does.
  *
  * @param double value
  *   The number.
@@ -226,19 +227,26 @@ struct num_point {
  * (second.value - first.value)
  *
  * The steps are done in this order, and that is a promise: another order gives other last bits.
- * Outside the two points, the line goes on.
+ * Outside the two points, the line goes on. A point is a struct, because five numbers in a row
+ * are easy to mix up.
+ *
+ * For finite points with two places, this holds as long as no step is too large for a double:
+ * - At the first place it is the first value, but -0.0 can come back as 0.0.
+ * - At the second place it differs from the second value by at most DBL_EPSILON times the larger
+ *   one of the two values in size. So from 1e16 to 1, it is 0 there.
  *
  * @param const struct num_point *first
- *   One point of the line.
+ *   One point of the line; not NULL.
  * @param const struct num_point *second
- *   Another one, whose place may also be the smaller one.
+ *   Another one, whose place may also be the smaller one; not NULL.
  * @param double place
  *   The place.
  *
  * @return double
- *   The value. At the first place it is exactly the first value, when both points are finite. At
- *   the second place it can differ from the second value in the last bits. It is NaN or infinite
- *   when both points have the same place, or when a number or a step is NaN or infinite.
+ *   The value; NaN when a number is NaN. It is NaN or infinite when both points have the same
+ *   place, or when a step is infinite, as the difference of 1e308 and -1e308 is. The difference of
+ *   the places is an exception: when only that one is infinite, the share is 0, and the first
+ *   value comes back for every place.
  */
 static inline double num_interpolate(const struct num_point *first, const struct num_point *second, double place) {
   double share = (place - first->place) / (second->place - first->place);
@@ -260,6 +268,23 @@ static inline double num_interpolate(const struct num_point *first, const struct
  */
 static inline int num_is_int_between(int value, int smallest, int largest) {
   return value >= smallest && value <= largest;
+}
+
+/**
+ * Tell whether a size stands between two others, or is one of them.
+ *
+ * @param size_t size
+ *   The size.
+ * @param size_t smallest
+ *   The smallest size that is allowed.
+ * @param size_t largest
+ *   The largest one.
+ *
+ * @return int
+ *   1 when it does; otherwise 0.
+ */
+static inline int num_is_size_between(size_t size, size_t smallest, size_t largest) {
+  return size >= smallest && size <= largest;
 }
 
 /**
@@ -290,23 +315,6 @@ static inline size_t num_smaller_size(size_t first, size_t second) {
  */
 static inline size_t num_larger_size(size_t first, size_t second) {
   return (first > second) ? first : second;
-}
-
-/**
- * Tell whether a size stands between two others, or is one of them.
- *
- * @param size_t size
- *   The size.
- * @param size_t smallest
- *   The smallest size that is allowed.
- * @param size_t largest
- *   The largest one.
- *
- * @return int
- *   1 when it does; otherwise 0.
- */
-static inline int num_is_size_between(size_t size, size_t smallest, size_t largest) {
-  return size >= smallest && size <= largest;
 }
 
 /**
@@ -356,7 +364,8 @@ static inline size_t num_greatest_common_divisor(size_t first, size_t second) {
  * @param size_t larger
  *   The larger one. It isn't the same number, and it is below the count.
  * @param size_t count
- *   How many numbers there are, from 0 on; at most 2^32.
+ *   How many numbers there are, from 0 on; at most 2^32 where a size has 64 bits, and 2^16 where
+ *   it has 32.
  *
  * @return size_t
  *   The place, from 0.
@@ -407,14 +416,17 @@ static inline uint32_t num_rotate_right32(uint32_t word, unsigned bit_count) {
  * Mix the bits of a word of 64 bits, so that two words with one different bit give words with
  * about half of their bits different. Two different words never give the same one.
  *
- * It is the last step of the SplitMix64 generator. It isn't a hash that keeps a secret.
+ * The shifts and the factors are David Stafford's Mix13, and Vigna's generator SplitMix64 ends
+ * with this function. It isn't a hash that keeps a secret.
  *
+ * @see https://zimbry.blogspot.com/2011/09/better-bit-mixing-improving-on.html
+ *   David Stafford, Better Bit Mixing (2011): the row Mix13 of the table.
  * @see https://prng.di.unimi.it/splitmix.c
- *   Sebastiano Vigna, SplitMix64 (2015): next() after the first line, with these shifts and
- *   factors.
+ *   Sebastiano Vigna, SplitMix64 (2015): next() after the first line.
  * @see https://doi.org/10.1145/2714064.2660195
  *   Guy L. Steele Jr., Doug Lea and Christine H. Flood, Fast Splittable Pseudorandom Number
- *   Generators (2014): mix64variant13() in figure 16, the same function.
+ *   Generators (2014): mix64variant13() in figure 16, which they take from Stafford. Their
+ *   generator makes its numbers with another function, mix64().
  *
  * @param uint64_t word
  *   The word.
@@ -450,31 +462,6 @@ static inline int num_are_finite(const double *values, size_t count) {
 }
 
 /**
- * Tell whether every value of an array is at most a limit in size. It stops at the first one
- * that isn't.
- *
- * Formula: |values[i]| <= limit
- *
- * @param const double *values
- *   The values.
- * @param double limit
- *   The largest size that is allowed.
- * @param size_t count
- *   How many there are.
- *
- * @return int
- *   1 when all are, also when there are none; otherwise 0, also when one is NaN.
- */
-static inline int num_are_within(const double *values, double limit, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    if (!(fabs(values[i]) <= limit)) {
-      return 0;
-    }
-  }
-  return 1;
-}
-
-/**
  * Tell whether every value of an array is finite, and 0 or above: counts, weights. It stops at
  * the first one that isn't.
  *
@@ -489,6 +476,32 @@ static inline int num_are_within(const double *values, double limit, size_t coun
 static inline int num_are_finite_non_negative(const double *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (!num_is_finite_non_negative(values[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tell whether every value of an array is at most a limit in size. It stops at the first one
+ * that isn't.
+ *
+ * Formula: |values[i]| <= limit
+ *
+ * @param const double *values
+ *   The values.
+ * @param double limit
+ *   The largest size that is allowed.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   1 when all are, also when there are none; otherwise 0, also when one or the limit is NaN. No
+ *   value is within a limit below 0.
+ */
+static inline int num_are_within(const double *values, double limit, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (!(fabs(values[i]) <= limit)) {
       return 0;
     }
   }
@@ -578,7 +591,7 @@ static inline int num_holds_nan(const double *values, size_t count) {
 }
 
 /**
- * Tell whether an array of sizes holds one of them. It stops at the first place.
+ * Tell whether an array holds a size. It stops at the first place that has it.
  *
  * @param size_t size
  *   The size to look for.
@@ -648,17 +661,17 @@ static inline int num_have_same_sizes(const size_t *first, const size_t *second,
 }
 
 /**
- * Count the sizes that two arrays share.
+ * Count the sizes that two sets share. A set is an array that holds no size twice.
  *
- * It counts each pair of equal sizes, one from each array. So neither array should hold a size
- * twice: with 7 once in the first one and twice in the second one, the 7 counts twice.
+ * It counts each pair of equal sizes, one from each array. So with 7 once in the first array and
+ * twice in the second one, which is no set then, the 7 counts twice.
  *
  * @param const size_t *first
- *   The first array.
+ *   The first set.
  * @param size_t first_count
  *   How many sizes it has.
  * @param const size_t *second
- *   The second array.
+ *   The second set.
  * @param size_t second_count
  *   How many sizes that one has.
  *
@@ -724,23 +737,6 @@ static inline double num_sum(const double *values, size_t count) {
 }
 
 /**
- * Give the mean of the values of an array: their sum, as num_sum() gives it, divided by how many
- * there are.
- *
- * @param const double *values
- *   The values.
- * @param size_t count
- *   How many there are.
- *
- * @return double
- *   The mean; NaN when there are no values. It is infinite when the sum is too large for a double.
- */
-static inline double num_mean(const double *values, size_t count) {
-  double sum = num_sum(values, count);
-  return sum / (double)count;
-}
-
-/**
  * Add up the values of an array of floats, from the first one to the last one.
  *
  * The sum is a double, because a float would lose too much of it for many values.
@@ -778,6 +774,23 @@ static inline long double num_suml(const long double *values, size_t count) {
     sum = sum + values[i];
   }
   return sum;
+}
+
+/**
+ * Give the mean of the values of an array: their sum, as num_sum() gives it, divided by how many
+ * there are.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return double
+ *   The mean; NaN when there are no values. It is infinite when the sum is too large for a double.
+ */
+static inline double num_mean(const double *values, size_t count) {
+  double sum = num_sum(values, count);
+  return sum / (double)count;
 }
 
 /**
