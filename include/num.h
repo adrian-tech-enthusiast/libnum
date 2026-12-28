@@ -7,7 +7,7 @@
  *    is the value there?
  * 2. Whole numbers: does one stand between two others, which of two sizes is smaller?
  * 3. The bits of a word: turn them, mix them.
- * 4. Questions to an array: is every value finite, where is the largest one, what is the sum?
+ * 4. Questions to an array: is every value finite, which one is the largest, what is the sum?
  * 5. Steps with arrays: fill, copy, add, scale.
  *
  * Every function is static inline: they are small and called often, so the compiler can place
@@ -22,8 +22,8 @@
  *
  * What a function reads comes first, then the place for its results, and the count is the last
  * one. Two arrays with different lengths have a count each. An array may be NULL when its
- * count is 0. Otherwise it must hold as many values as the count says: a function can't find
- * that out, and it refuses nothing.
+ * count is 0, which every function takes but num_largest(). Otherwise it must hold as many
+ * values as the count says: a function can't find that out, and it refuses nothing.
  *
  * The place for the results may be an array that is read, itself: then each value is
  * replaced. It must not begin inside of one.
@@ -175,6 +175,60 @@ static inline int num_is_between(double value, double smallest, double largest) 
 static inline double num_clamp(double value, double smallest, double largest) {
   double raised = (value < smallest) ? smallest : value;
   return (raised > largest) ? largest : raised;
+}
+
+/**
+ * Multiply a number by a weight, where a weight of 0 leaves the number out.
+ *
+ * The usual product is NaN for infinity times 0. Here a weight of 0 gives 0 for every number, as
+ * a sum such as that of p * log(p) needs it. That holds for NaN too: a caller that has to notice
+ * one looks at the number itself. This 0 is never -0.0, also for a number below 0 and for a weight
+ * of -0.0.
+ *
+ * Only the second argument is the weight: num_weigh(INFINITY, 0) is 0, and num_weigh(0, INFINITY)
+ * is NaN.
+ *
+ * @param double value
+ *   The number, which may be infinite.
+ * @param double weight
+ *   The weight, such as a probability.
+ *
+ * @return double
+ *   0 when the weight is 0; otherwise the product.
+ */
+static inline double num_weigh(double value, double weight) {
+  return (weight == 0.0) ? 0.0 : value * weight;
+}
+
+/**
+ * Multiply a float by a weight, where a weight of 0 leaves the number out, as num_weigh() does.
+ *
+ * @param float value
+ *   The number, which may be infinite.
+ * @param float weight
+ *   The weight, such as a probability.
+ *
+ * @return float
+ *   0 when the weight is 0; otherwise the product.
+ */
+static inline float num_weighf(float value, float weight) {
+  return (weight == 0.0F) ? 0.0F : value * weight;
+}
+
+/**
+ * Multiply a long double by a weight, where a weight of 0 leaves the number out, as num_weigh()
+ * does.
+ *
+ * @param long double value
+ *   The number, which may be infinite.
+ * @param long double weight
+ *   The weight, such as a probability.
+ *
+ * @return long double
+ *   0 when the weight is 0; otherwise the product.
+ */
+static inline long double num_weighl(long double value, long double weight) {
+  return (weight == 0.0L) ? 0.0L : value * weight;
 }
 
 /**
@@ -691,7 +745,8 @@ static inline size_t num_count_common_sizes(const size_t *first, size_t first_co
 /**
  * Find the largest value of an array.
  *
- * A NaN is never the largest one, whatever place it has. Infinity can be.
+ * A NaN is never the largest one, whatever place it has. Infinity can be. num_largest() gives the
+ * value instead of its place, and NaN when there is one.
  *
  * @param const double *values
  *   The values.
@@ -715,6 +770,151 @@ static inline size_t num_find_largest(const double *values, size_t count) {
     }
   }
   return largest;
+}
+
+/**
+ * Give the largest value of an array, or NaN when one of them is NaN.
+ *
+ * So one look at the result tells whether something is wrong with the values. num_find_largest()
+ * gives the place instead, and passes over NaN.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are, at least 1: without a value there is no largest one.
+ *
+ * @return double
+ *   The largest value, or NaN.
+ */
+static inline double num_largest(const double *values, size_t count) {
+  double largest = values[0];
+  for (size_t i = 1; i < count; i++) {
+    // No value is above NaN, so NaN stays once it is there.
+    if (values[i] > largest || isnan(values[i])) {
+      largest = values[i];
+    }
+  }
+  return largest;
+}
+
+/**
+ * Give the largest value of an array of floats, or NaN when one of them is NaN.
+ *
+ * @param const float *values
+ *   The values.
+ * @param size_t count
+ *   How many there are, at least 1: without a value there is no largest one.
+ *
+ * @return float
+ *   The largest value, or NaN.
+ */
+static inline float num_largestf(const float *values, size_t count) {
+  float largest = values[0];
+  for (size_t i = 1; i < count; i++) {
+    // No value is above NaN, so NaN stays once it is there.
+    if (values[i] > largest || isnan(values[i])) {
+      largest = values[i];
+    }
+  }
+  return largest;
+}
+
+/**
+ * Give the largest value of an array of long doubles, or NaN when one of them is NaN.
+ *
+ * @param const long double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are, at least 1: without a value there is no largest one.
+ *
+ * @return long double
+ *   The largest value, or NaN.
+ */
+static inline long double num_largestl(const long double *values, size_t count) {
+  long double largest = values[0];
+  for (size_t i = 1; i < count; i++) {
+    // No value is above NaN, so NaN stays once it is there.
+    if (values[i] > largest || isnan(values[i])) {
+      largest = values[i];
+    }
+  }
+  return largest;
+}
+
+/**
+ * Tell whether one of two arrays begins inside the other one, but not at the same place.
+ *
+ * A function that writes its results into an array of the caller can refuse such a pair: a result
+ * would be written over a value that is still needed, or over one that the caller wants to keep.
+ *
+ * It compares the addresses one after the other, because C puts two addresses in an order only
+ * inside one array. So the time grows with the count.
+ *
+ * @param const double *first
+ *   One array.
+ * @param const double *second
+ *   The other one.
+ * @param size_t count
+ *   How many values each has.
+ *
+ * @return int
+ *   1 when one begins inside the other one, but not at the same place; otherwise 0, also for two
+ *   arrays that stand side by side, and for no values.
+ */
+static inline int num_are_shifted(const double *first, const double *second, size_t count) {
+  for (size_t i = 1; i < count; i++) {
+    if (&first[i] == second || &second[i] == first) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Tell whether one of two arrays of floats begins inside the other one, but not at the same place.
+ *
+ * @param const float *first
+ *   One array.
+ * @param const float *second
+ *   The other one.
+ * @param size_t count
+ *   How many values each has.
+ *
+ * @return int
+ *   1 when one begins inside the other one, but not at the same place; otherwise 0, also for two
+ *   arrays that stand side by side, and for no values.
+ */
+static inline int num_are_shiftedf(const float *first, const float *second, size_t count) {
+  for (size_t i = 1; i < count; i++) {
+    if (&first[i] == second || &second[i] == first) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Tell whether one of two arrays of long doubles begins inside the other one, but not at the same
+ * place.
+ *
+ * @param const long double *first
+ *   One array.
+ * @param const long double *second
+ *   The other one.
+ * @param size_t count
+ *   How many values each has.
+ *
+ * @return int
+ *   1 when one begins inside the other one, but not at the same place; otherwise 0, also for two
+ *   arrays that stand side by side, and for no values.
+ */
+static inline int num_are_shiftedl(const long double *first, const long double *second, size_t count) {
+  for (size_t i = 1; i < count; i++) {
+    if (&first[i] == second || &second[i] == first) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 /**

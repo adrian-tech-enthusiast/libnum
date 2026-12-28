@@ -503,6 +503,106 @@ static int check_lines(void) {
   return failure_count;
 }
 
+/**
+ * A number, a weight, and what num_weigh() gives.
+ */
+struct weight_case {
+
+  /**
+   * What the two are.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The number.
+   *
+   * @var long double value.
+   */
+  long double value;
+
+  /**
+   * The weight.
+   *
+   * @var long double weight.
+   */
+  long double weight;
+
+  /**
+   * The product, with its sign.
+   *
+   * @var long double expected.
+   */
+  long double expected;
+};
+
+/**
+ * The weights. All three types hold these numbers. The usual product is NaN in the first three
+ * cases, and -0 in the next three.
+ */
+static const struct weight_case weight_cases[] = {
+  {"+infinity and 0", INFINITY, 0.0L, 0.0L},
+  {"-infinity and 0", -INFINITY, 0.0L, 0.0L},
+  {"NaN and 0", NAN, 0.0L, 0.0L},
+  {"a number below 0, and 0", -3.0L, 0.0L, 0.0L},
+  {"-0 and 0", -0.0L, 0.0L, 0.0L},
+  {"a number and -0", 3.0L, -0.0L, 0.0L},
+  {"a number below 0, and -0", -3.0L, -0.0L, 0.0L},
+  {"-infinity and -0", -INFINITY, -0.0L, 0.0L},
+  {"a number and 0", 3.0L, 0.0L, 0.0L},
+  {"a number and a weight", 3.0L, 0.25L, 0.75L},
+  {"a number below 0, and a weight", -3.0L, 0.25L, -0.75L},
+  {"a number and a weight below 0", 3.0L, -0.5L, -1.5L},
+  {"a weight above 1", 3.0L, 4.0L, 12.0L},
+  {"0 and a weight below 0", 0.0L, -0.5L, -0.0L},
+  {"+infinity and a weight", INFINITY, 0.25L, INFINITY},
+  {"-infinity and a weight", -INFINITY, 0.25L, -INFINITY},
+  {"NaN and a weight", NAN, 0.25L, NAN},
+  {"a weight that is NaN", 3.0L, NAN, NAN},
+  {"0 and an infinite weight", 0.0L, INFINITY, NAN},
+};
+
+/**
+ * Multiply each number by its weight, in the three types.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_weights(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(weight_cases) / sizeof(weight_cases[0]); i++) {
+    const struct weight_case *test = &weight_cases[i];
+    double product = num_weigh((double)test->value, (double)test->weight);
+    float productf = num_weighf((float)test->value, (float)test->weight);
+    long double productl = num_weighl(test->value, test->weight);
+    int is_right = unit_test_is_same_number(product, (double)test->expected);
+    failure_count += unit_test_report("num_weigh()", is_right != 0, test->name);
+    is_right = unit_test_is_same_numberf(productf, (float)test->expected);
+    failure_count += unit_test_report("num_weighf()", is_right != 0, test->name);
+    is_right = unit_test_is_same_numberl(productl, test->expected);
+    failure_count += unit_test_report("num_weighl()", is_right != 0, test->name);
+  }
+  return failure_count;
+}
+
+/**
+ * Check that the product of doubles isn't one of floats, and that of long doubles isn't one of
+ * doubles.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_digits_of_weights(void) {
+  double product = num_weigh(1.0 + DBL_EPSILON, 0.5);
+  int failure_count = unit_test_report("num_weigh()", product == 0.5 + (DBL_EPSILON / 2.0), "the last digit of a double stays");
+  if (!keeps_long_double_digits()) {
+    return failure_count;
+  }
+  long double productl = num_weighl(1.0L + LDBL_EPSILON, 0.5L);
+  return failure_count + unit_test_report("num_weighl()", productl == 0.5L + (LDBL_EPSILON / 2.0L), "the last digit of a long double stays");
+}
+
 /** {@inheritdoc} */
 int run_number_unit_tests(void) {
   int failure_count = check_numbers();
@@ -511,5 +611,7 @@ int run_number_unit_tests(void) {
   failure_count += check_ranges();
   failure_count += check_differences();
   failure_count += check_lines();
+  failure_count += check_weights();
+  failure_count += check_digits_of_weights();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
