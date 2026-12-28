@@ -1,0 +1,479 @@
+/**
+ * @file array_step_unit_tests.c
+ * @brief The tests of the steps with arrays.
+ */
+
+#include <math.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <test.h>
+#include "../include/num.h"
+#include "array_step_unit_tests.h"
+
+/**
+ * The most values of an array: enough for the code that takes several at once, and for some
+ * that are left.
+ */
+#define MOST_VALUES 19
+
+/**
+ * The room for the results: one number stands before them, and at least one behind them.
+ */
+#define ROOM_SIZE (MOST_VALUES + 2)
+
+/**
+ * The room for the name of a check.
+ */
+#define NAME_SIZE 120
+
+/**
+ * The factor, the divisor and the number to fill with. No power of 2, so results are rounded.
+ */
+#define FACTOR 0.7
+
+/**
+ * Take a step with arrays. A step that reads fewer than two leaves the others alone.
+ */
+typedef void (*step_function)(const double *first, const double *second, double *results, size_t count);
+
+/**
+ * Do for one value what the step does for each.
+ */
+typedef double (*value_function)(double first, double second, double before);
+
+/**
+ * Fill the results with one number: a step_function.
+ *
+ * @param const double *first
+ *   Not used.
+ * @param const double *second
+ *   Not used.
+ * @param double *results
+ *   The array.
+ * @param size_t count
+ *   How many values it has.
+ */
+static void fill(const double *first, const double *second, double *results, size_t count) {
+  (void)first;
+  (void)second;
+  num_fill(FACTOR, results, count);
+}
+
+/**
+ * Copy the first array: a step_function.
+ *
+ * @param const double *first
+ *   The values.
+ * @param const double *second
+ *   Not used.
+ * @param double *results
+ *   The copies.
+ * @param size_t count
+ *   How many there are.
+ */
+static void copy(const double *first, const double *second, double *results, size_t count) {
+  (void)second;
+  num_copy(first, results, count);
+}
+
+/**
+ * Multiply the first array by the factor: a step_function.
+ *
+ * @param const double *first
+ *   The values.
+ * @param const double *second
+ *   Not used.
+ * @param double *results
+ *   The products.
+ * @param size_t count
+ *   How many there are.
+ */
+static void scale(const double *first, const double *second, double *results, size_t count) {
+  (void)second;
+  num_scale(FACTOR, first, results, count);
+}
+
+/**
+ * Divide the first array by the factor: a step_function.
+ *
+ * @param const double *first
+ *   The values.
+ * @param const double *second
+ *   Not used.
+ * @param double *results
+ *   The quotients.
+ * @param size_t count
+ *   How many there are.
+ */
+static void divide(const double *first, const double *second, double *results, size_t count) {
+  (void)second;
+  num_divide(FACTOR, first, results, count);
+}
+
+/**
+ * Add a multiple of the first array to the results: a step_function.
+ *
+ * @param const double *first
+ *   The values.
+ * @param const double *second
+ *   Not used.
+ * @param double *results
+ *   The sums.
+ * @param size_t count
+ *   How many there are.
+ */
+static void add_multiple(const double *first, const double *second, double *results, size_t count) {
+  (void)second;
+  num_add_multiple(FACTOR, first, results, count);
+}
+
+/**
+ * Give the factor: a value_function.
+ *
+ * @param double first
+ *   Not used.
+ * @param double second
+ *   Not used.
+ * @param double before
+ *   Not used.
+ *
+ * @return double
+ *   The factor.
+ */
+static double give_factor(double first, double second, double before) {
+  (void)first;
+  (void)second;
+  (void)before;
+  return FACTOR;
+}
+
+/**
+ * Give the first value: a value_function.
+ *
+ * @param double first
+ *   The value of the first array.
+ * @param double second
+ *   Not used.
+ * @param double before
+ *   Not used.
+ *
+ * @return double
+ *   The value.
+ */
+static double give_first(double first, double second, double before) {
+  (void)second;
+  (void)before;
+  return first;
+}
+
+/**
+ * Add the two values: a value_function.
+ *
+ * @param double first
+ *   The value of the first array.
+ * @param double second
+ *   The value of the second array.
+ * @param double before
+ *   Not used.
+ *
+ * @return double
+ *   The sum.
+ */
+static double add_values(double first, double second, double before) {
+  (void)before;
+  return first + second;
+}
+
+/**
+ * Subtract the second value: a value_function.
+ *
+ * @param double first
+ *   The value of the first array.
+ * @param double second
+ *   The value of the second array.
+ * @param double before
+ *   Not used.
+ *
+ * @return double
+ *   The difference.
+ */
+static double subtract_values(double first, double second, double before) {
+  (void)before;
+  return first - second;
+}
+
+/**
+ * Multiply the two values: a value_function.
+ *
+ * @param double first
+ *   The value of the first array.
+ * @param double second
+ *   The value of the second array.
+ * @param double before
+ *   Not used.
+ *
+ * @return double
+ *   The product.
+ */
+static double multiply_values(double first, double second, double before) {
+  (void)before;
+  return first * second;
+}
+
+/**
+ * Multiply the first value by the factor: a value_function.
+ *
+ * @param double first
+ *   The value of the first array.
+ * @param double second
+ *   Not used.
+ * @param double before
+ *   Not used.
+ *
+ * @return double
+ *   The product.
+ */
+static double scale_value(double first, double second, double before) {
+  (void)second;
+  (void)before;
+  return FACTOR * first;
+}
+
+/**
+ * Divide the first value by the factor: a value_function.
+ *
+ * @param double first
+ *   The value of the first array.
+ * @param double second
+ *   Not used.
+ * @param double before
+ *   Not used.
+ *
+ * @return double
+ *   The quotient.
+ */
+static double divide_value(double first, double second, double before) {
+  (void)second;
+  (void)before;
+  return first / FACTOR;
+}
+
+/**
+ * Add the scaled first value to the number that was there: a value_function.
+ *
+ * @param double first
+ *   The value of the first array.
+ * @param double second
+ *   Not used.
+ * @param double before
+ *   The number that stood in the place of the result.
+ *
+ * @return double
+ *   The sum.
+ */
+static double add_scaled_value(double first, double second, double before) {
+  (void)second;
+  double product = FACTOR * first;
+  return before + product;
+}
+
+/**
+ * A step, and what it does for one value.
+ */
+struct step_case {
+
+  /**
+   * The function of the library.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The step.
+   *
+   * @var step_function take_step.
+   */
+  step_function take_step;
+
+  /**
+   * The same for one value.
+   *
+   * @var value_function compute.
+   */
+  value_function compute;
+};
+
+/**
+ * The steps.
+ */
+static const struct step_case step_cases[] = {
+  {"num_fill()", fill, give_factor},
+  {"num_copy()", copy, give_first},
+  {"num_add()", num_add, add_values},
+  {"num_subtract()", num_subtract, subtract_values},
+  {"num_multiply()", num_multiply, multiply_values},
+  {"num_scale()", scale, scale_value},
+  {"num_divide()", divide, divide_value},
+  {"num_add_multiple()", add_multiple, add_scaled_value},
+};
+
+/**
+ * Two arrays that are read, and the room for the results.
+ */
+struct step_arrays {
+
+  /**
+   * The first array.
+   *
+   * @var double first[MOST_VALUES].
+   */
+  double first[MOST_VALUES];
+
+  /**
+   * The second array.
+   *
+   * @var double second[MOST_VALUES].
+   */
+  double second[MOST_VALUES];
+
+  /**
+   * The results, from the second place on.
+   *
+   * @var double room[ROOM_SIZE].
+   */
+  double room[ROOM_SIZE];
+
+  /**
+   * What the room has to hold afterwards.
+   *
+   * @var double expected[ROOM_SIZE].
+   */
+  double expected[ROOM_SIZE];
+};
+
+/**
+ * Fill two arrays with numbers whose sums, products and quotients are rounded, and the room
+ * with others. Beside them stand -0, an infinity and a number far larger than the others.
+ *
+ * @param struct step_arrays *arrays
+ *   The arrays.
+ */
+static void start_arrays(struct step_arrays *arrays) {
+  for (size_t i = 0; i < MOST_VALUES; i++) {
+    arrays->first[i] = 0.1 + (1.3 * (double)i);
+    arrays->second[i] = 7.7 - (0.9 * (double)i);
+  }
+  arrays->first[0] = -0.0;
+  arrays->first[2] = 1e300;
+  arrays->second[1] = INFINITY;
+  for (size_t i = 0; i < ROOM_SIZE; i++) {
+    arrays->room[i] = 1000.1 + (double)i;
+    arrays->expected[i] = arrays->room[i];
+  }
+}
+
+/**
+ * Take a step into the room, and compare all of it: the results, and the numbers around them.
+ *
+ * @param const struct step_case *test
+ *   The step.
+ * @param size_t count
+ *   How many values it takes.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_step(const struct step_case *test, size_t count) {
+  struct step_arrays arrays;
+  start_arrays(&arrays);
+  for (size_t i = 0; i < count; i++) {
+    arrays.expected[i + 1] = test->compute(arrays.first[i], arrays.second[i], arrays.room[i + 1]);
+  }
+  test->take_step(arrays.first, arrays.second, &arrays.room[1], count);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "%s with %zu values", test->name, count);  // The room is enough for each name.
+  return unit_test_identical(name, arrays.room, arrays.expected, ROOM_SIZE);
+}
+
+/**
+ * Take a step whose results replace the first array, one where they replace the second, and one
+ * where all three are the same array.
+ *
+ * @param const struct step_case *test
+ *   The step.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_replaced_input(const struct step_case *test) {
+  struct step_arrays arrays;
+  start_arrays(&arrays);
+  double instead_of_first[MOST_VALUES];
+  double instead_of_second[MOST_VALUES];
+  for (size_t i = 0; i < MOST_VALUES; i++) {
+    instead_of_first[i] = test->compute(arrays.first[i], arrays.second[i], arrays.first[i]);
+    instead_of_second[i] = test->compute(arrays.first[i], arrays.second[i], arrays.second[i]);
+  }
+  test->take_step(arrays.first, arrays.second, arrays.second, MOST_VALUES);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "%s into the second array", test->name);  // The room is enough for each name.
+  int failure_count = unit_test_identical(name, arrays.second, instead_of_second, MOST_VALUES);
+
+  start_arrays(&arrays);
+  test->take_step(arrays.first, arrays.second, arrays.first, MOST_VALUES);
+  (void)snprintf(name, sizeof(name), "%s into the first array", test->name);  // The same.
+  failure_count += unit_test_identical(name, arrays.first, instead_of_first, MOST_VALUES);
+
+  start_arrays(&arrays);
+  for (size_t i = 0; i < MOST_VALUES; i++) {
+    instead_of_second[i] = test->compute(arrays.second[i], arrays.second[i], arrays.second[i]);
+  }
+  test->take_step(arrays.second, arrays.second, arrays.second, MOST_VALUES);
+  (void)snprintf(name, sizeof(name), "%s with one array for all three", test->name);  // The same.
+  return failure_count + unit_test_identical(name, arrays.second, instead_of_second, MOST_VALUES);
+}
+
+/**
+ * Take each step with several numbers of values, into its own arrays, and with no array.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_steps(void) {
+  static const size_t counts[] = {0, 1, 2, 3, 8, MOST_VALUES};
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(step_cases) / sizeof(step_cases[0]); i++) {
+    for (size_t k = 0; k < sizeof(counts) / sizeof(counts[0]); k++) {
+      failure_count += check_step(&step_cases[i], counts[k]);
+    }
+    failure_count += check_replaced_input(&step_cases[i]);
+    step_cases[i].take_step(NULL, NULL, NULL, 0);  // The sanitizers stop a function that uses NULL here.
+  }
+  return failure_count;
+}
+
+/**
+ * Copy an array into a part of itself, one place forwards and one place backwards.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_shifted_copies(void) {
+  double forwards[] = {1.0, 2.0, 3.0, 4.0, 5.0};
+  double backwards[] = {1.0, 2.0, 3.0, 4.0, 5.0};
+  num_copy(forwards, &forwards[1], 4);
+  num_copy(&backwards[1], backwards, 4);
+  static const double shifted_forwards[] = {1.0, 1.0, 2.0, 3.0, 4.0};
+  static const double shifted_backwards[] = {2.0, 3.0, 4.0, 5.0, 5.0};
+  int failure_count = unit_test_identical("num_copy() one place forwards", forwards, shifted_forwards, 5);
+  return failure_count + unit_test_identical("num_copy() one place backwards", backwards, shifted_backwards, 5);
+}
+
+/** {@inheritdoc} */
+int run_array_step_unit_tests(void) {
+  int failure_count = check_steps();
+  failure_count += check_shifted_copies();
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+}

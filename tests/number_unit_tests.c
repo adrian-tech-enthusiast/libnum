@@ -1,0 +1,434 @@
+/**
+ * @file number_unit_tests.c
+ * @brief The tests of the functions of one number.
+ */
+
+#include <float.h>
+#include <math.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <test.h>
+#include "../include/num.h"
+#include "number_unit_tests.h"
+
+/**
+ * A number, and the answer to each question that has fixed ends.
+ */
+struct number_case {
+
+  /**
+   * What the number is.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The number.
+   *
+   * @var double value.
+   */
+  double value;
+
+  /**
+   * Whether it is finite and above 0.
+   *
+   * @var int is_positive.
+   */
+  int is_positive;
+
+  /**
+   * Whether it is finite, and 0 or above.
+   *
+   * @var int is_non_negative.
+   */
+  int is_non_negative;
+
+  /**
+   * Whether it is a probability.
+   *
+   * @var int is_probability.
+   */
+  int is_probability;
+
+  /**
+   * Whether it is a probability below 1.
+   *
+   * @var int is_below_one.
+   */
+  int is_below_one;
+};
+
+/**
+ * The numbers, from the smallest to the largest one.
+ */
+static const struct number_case number_cases[] = {
+  {"NaN", NAN, 0, 0, 0, 0},
+  {"-infinity", -INFINITY, 0, 0, 0, 0},
+  {"the smallest finite number", -DBL_MAX, 0, 0, 0, 0},
+  {"-1", -1.0, 0, 0, 0, 0},
+  {"the number right below 0", -DBL_TRUE_MIN, 0, 0, 0, 0},
+  {"-0", -0.0, 0, 1, 1, 1},
+  {"0", 0.0, 0, 1, 1, 1},
+  {"the number right above 0", DBL_TRUE_MIN, 1, 1, 1, 1},
+  {"0.5", 0.5, 1, 1, 1, 1},
+  {"the number right below 1", 1.0 - (DBL_EPSILON / 2.0), 1, 1, 1, 1},
+  {"1", 1.0, 1, 1, 1, 0},
+  {"the number right above 1", 1.0 + DBL_EPSILON, 1, 1, 0, 0},
+  {"the largest finite number", DBL_MAX, 1, 1, 0, 0},
+  {"+infinity", INFINITY, 0, 0, 0, 0},
+};
+
+/**
+ * Ask the four questions about each number.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_numbers(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(number_cases) / sizeof(number_cases[0]); i++) {
+    const struct number_case *test = &number_cases[i];
+    int is_positive = num_is_finite_positive(test->value);
+    int is_non_negative = num_is_finite_non_negative(test->value);
+    int is_probability = num_is_probability(test->value);
+    int is_below_one = num_is_probability_below_one(test->value);
+    failure_count += unit_test_report("num_is_finite_positive()", is_positive == test->is_positive, test->name);
+    failure_count += unit_test_report("num_is_finite_non_negative()", is_non_negative == test->is_non_negative, test->name);
+    failure_count += unit_test_report("num_is_probability()", is_probability == test->is_probability, test->name);
+    failure_count += unit_test_report("num_is_probability_below_one()", is_below_one == test->is_below_one, test->name);
+  }
+  return failure_count;
+}
+
+/**
+ * A float, and whether it is a probability.
+ */
+struct float_case {
+
+  /**
+   * What the number is.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The number.
+   *
+   * @var float value.
+   */
+  float value;
+
+  /**
+   * Whether it is a probability.
+   *
+   * @var int expected.
+   */
+  int expected;
+};
+
+/**
+ * The floats.
+ */
+static const struct float_case float_cases[] = {
+  {"NaN", NAN, 0},
+  {"-infinity", -INFINITY, 0},
+  {"the number right below 0", -FLT_TRUE_MIN, 0},
+  {"-0", -0.0F, 1},
+  {"0", 0.0F, 1},
+  {"the number right above 0", FLT_TRUE_MIN, 1},
+  {"0.5", 0.5F, 1},
+  {"1", 1.0F, 1},
+  {"the number right above 1", 1.0F + FLT_EPSILON, 0},
+  {"+infinity", INFINITY, 0},
+};
+
+/**
+ * Ask whether each float is a probability.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_float_probabilities(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(float_cases) / sizeof(float_cases[0]); i++) {
+    const struct float_case *test = &float_cases[i];
+    int answer = num_is_probabilityf(test->value);
+    failure_count += unit_test_report("num_is_probabilityf()", answer == test->expected, test->name);
+  }
+  return failure_count;
+}
+
+/**
+ * A long double, and whether it is a probability.
+ */
+struct long_double_case {
+
+  /**
+   * What the number is.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The number.
+   *
+   * @var long double value.
+   */
+  long double value;
+
+  /**
+   * Whether it is a probability.
+   *
+   * @var int expected.
+   */
+  int expected;
+};
+
+/**
+ * The long doubles that a double holds too.
+ */
+static const struct long_double_case long_double_cases[] = {
+  {"NaN", NAN, 0},
+  {"-infinity", -INFINITY, 0},
+  {"-1", -1.0L, 0},
+  {"-0", -0.0L, 1},
+  {"0", 0.0L, 1},
+  {"0.5", 0.5L, 1},
+  {"1", 1.0L, 1},
+  {"a number above 1", 1.0L + DBL_EPSILON, 0},
+  {"+infinity", INFINITY, 0},
+};
+
+/**
+ * Those that only a long double holds. As a double they are 1 and 0, so a function that
+ * converts them gives another answer.
+ */
+static const struct long_double_case fine_cases[] = {
+  {"the number right above 1", 1.0L + LDBL_EPSILON, 0},
+  {"the number right below 0", -LDBL_TRUE_MIN, 0},
+  {"the number right above 0", LDBL_TRUE_MIN, 1},
+};
+
+/**
+ * Tell whether the machine keeps all digits of a long double. Valgrind doesn't.
+ *
+ * @return int
+ *   1 when it does; otherwise 0.
+ */
+static int has_all_digits(void) {
+  // The number comes from a text, so that the compiler can't answer the question itself.
+  long double one = strtold("1", NULL);
+  return one + LDBL_EPSILON > one;
+}
+
+/**
+ * Ask whether each long double of a table is a probability.
+ *
+ * @param const struct long_double_case *cases
+ *   The table.
+ * @param size_t count
+ *   How many cases it has.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_long_double_cases(const struct long_double_case *cases, size_t count) {
+  int failure_count = 0;
+  for (size_t i = 0; i < count; i++) {
+    int answer = num_is_probabilityl(cases[i].value);
+    failure_count += unit_test_report("num_is_probabilityl()", answer == cases[i].expected, cases[i].name);
+  }
+  return failure_count;
+}
+
+/**
+ * Ask whether each long double is a probability.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_long_double_probabilities(void) {
+  int failure_count = check_long_double_cases(long_double_cases, sizeof(long_double_cases) / sizeof(long_double_cases[0]));
+  if (has_all_digits()) {
+    failure_count += check_long_double_cases(fine_cases, sizeof(fine_cases) / sizeof(fine_cases[0]));
+  }
+  return failure_count;
+}
+
+/**
+ * A number and two others, with what num_is_between() and num_clamp() give.
+ */
+struct range_case {
+
+  /**
+   * How the three stand.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The number.
+   *
+   * @var double value.
+   */
+  double value;
+
+  /**
+   * The smallest number that is allowed.
+   *
+   * @var double smallest.
+   */
+  double smallest;
+
+  /**
+   * The largest one.
+   *
+   * @var double largest.
+   */
+  double largest;
+
+  /**
+   * Whether the number stands between them.
+   *
+   * @var int is_between.
+   */
+  int is_between;
+
+  /**
+   * The number, cut to them.
+   *
+   * @var double clamped.
+   */
+  double clamped;
+};
+
+/**
+ * The ranges.
+ */
+static const struct range_case range_cases[] = {
+  {"a number inside", 0.5, -2.0, 3.0, 1, 0.5},
+  {"the smallest one", -2.0, -2.0, 3.0, 1, -2.0},
+  {"the largest one", 3.0, -2.0, 3.0, 1, 3.0},
+  {"right below the smallest one", -2.0 - (2.0 * DBL_EPSILON), -2.0, 3.0, 0, -2.0},
+  {"right above the largest one", 3.0 + (2.0 * DBL_EPSILON), -2.0, 3.0, 0, 3.0},
+  {"far below", -DBL_MAX, -2.0, 3.0, 0, -2.0},
+  {"far above", DBL_MAX, -2.0, 3.0, 0, 3.0},
+  {"-infinity", -INFINITY, -2.0, 3.0, 0, -2.0},
+  {"+infinity", INFINITY, -2.0, 3.0, 0, 3.0},
+  {"+infinity where it is allowed", INFINITY, -2.0, INFINITY, 1, INFINITY},
+  {"NaN", NAN, -2.0, 3.0, 0, NAN},
+  {"a range of one number, and this one", 7.0, 7.0, 7.0, 1, 7.0},
+  {"a range of one number, and a larger one", 8.0, 7.0, 7.0, 0, 7.0},
+  {"-0 from 0 on", -0.0, 0.0, 1.0, 1, -0.0},
+};
+
+/**
+ * Ask about each range, and cut to it.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_ranges(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(range_cases) / sizeof(range_cases[0]); i++) {
+    const struct range_case *test = &range_cases[i];
+    int is_between = num_is_between(test->value, test->smallest, test->largest);
+    double clamped = num_clamp(test->value, test->smallest, test->largest);
+    failure_count += unit_test_report("num_is_between()", is_between == test->is_between, test->name);
+    int is_right = unit_test_is_same_number(clamped, test->clamped);
+    failure_count += unit_test_report("num_clamp()", is_right != 0, test->name);
+  }
+
+  // Without a bound there is no answer but no.
+  int without_smallest = num_is_between(1.0, NAN, 3.0);
+  int without_largest = num_is_between(1.0, -2.0, NAN);
+  failure_count += unit_test_report("num_is_between()", without_smallest == 0, "NaN as the smallest number");
+  return failure_count + unit_test_report("num_is_between()", without_largest == 0, "NaN as the largest number");
+}
+
+/**
+ * Two numbers, and their difference as a share.
+ */
+struct difference_case {
+
+  /**
+   * What is special about them.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The number.
+   *
+   * @var double value.
+   */
+  double value;
+
+  /**
+   * What it should be.
+   *
+   * @var double expected.
+   */
+  double expected;
+
+  /**
+   * The share.
+   *
+   * @var double share.
+   */
+  double share;
+};
+
+/**
+ * The differences. Each share is exact, and changes when the two numbers change places.
+ */
+static const struct difference_case difference_cases[] = {
+  {"a larger number", 3.0, 2.0, 0.5},
+  {"a smaller number", 1.0, 4.0, 0.75},
+  {"two numbers below 0", -3.0, -2.0, 0.5},
+  {"two sides of 0", 1.0, -2.0, 1.5},
+  {"the same number", 0.1, 0.1, 0.0},
+  {"0 and 0", 0.0, -0.0, 0.0},
+  {"0 where a number should be", 0.0, 5.0, 1.0},
+  {"a number where 0 should be", 5.0, 0.0, INFINITY},
+  {"+infinity where a number should be", INFINITY, 5.0, INFINITY},
+  {"+infinity where 0 should be", INFINITY, 0.0, INFINITY},
+  {"a number where +infinity should be", 5.0, INFINITY, NAN},
+  {"the same infinity", INFINITY, INFINITY, NAN},
+  {"two infinities on two sides of 0", INFINITY, -INFINITY, NAN},
+  {"a difference too large for a double", 1e308, -1e308, INFINITY},
+  {"NaN", NAN, 5.0, NAN},
+  {"NaN where a number should be", 5.0, NAN, NAN},
+};
+
+/**
+ * Compare each two numbers.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_differences(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(difference_cases) / sizeof(difference_cases[0]); i++) {
+    const struct difference_case *test = &difference_cases[i];
+    double share = num_relative_difference(test->value, test->expected);
+    int is_right = unit_test_is_same_number(share, test->share);
+    failure_count += unit_test_report("num_relative_difference()", is_right != 0, test->name);
+  }
+  return failure_count;
+}
+
+/** {@inheritdoc} */
+int run_number_unit_tests(void) {
+  int failure_count = check_numbers();
+  failure_count += check_float_probabilities();
+  failure_count += check_long_double_probabilities();
+  failure_count += check_ranges();
+  failure_count += check_differences();
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+}

@@ -1,0 +1,270 @@
+/**
+ * @file whole_number_unit_tests.c
+ * @brief The tests of the functions of whole numbers.
+ */
+
+#include <limits.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <test.h>
+#include "../include/num.h"
+#include "whole_number_unit_tests.h"
+
+/**
+ * Two sizes, with what the functions of two sizes give.
+ */
+struct pair_case {
+
+  /**
+   * What is special about them.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The one size.
+   *
+   * @var size_t first.
+   */
+  size_t first;
+
+  /**
+   * The other one.
+   *
+   * @var size_t second.
+   */
+  size_t second;
+
+  /**
+   * The smaller one.
+   *
+   * @var size_t smaller.
+   */
+  size_t smaller;
+
+  /**
+   * The larger one.
+   *
+   * @var size_t larger.
+   */
+  size_t larger;
+
+  /**
+   * Their greatest common divisor.
+   *
+   * @var size_t divisor.
+   */
+  size_t divisor;
+};
+
+/**
+ * The pairs. No two answers of one pair are the same where they can differ.
+ */
+static const struct pair_case pair_cases[] = {
+  {"12 and 18", 12, 18, 12, 18, 6},
+  {"18 and 12", 18, 12, 12, 18, 6},
+  {"7 and 13, without a common divisor", 7, 13, 7, 13, 1},
+  {"5 and 15, where one divides the other", 5, 15, 5, 15, 5},
+  {"9 and 9", 9, 9, 9, 9, 9},
+  {"1 and 8", 1, 8, 1, 8, 1},
+  {"0 and 5", 0, 5, 0, 5, 5},
+  {"5 and 0", 5, 0, 0, 5, 5},
+  {"0 and 0", 0, 0, 0, 0, 0},
+  {"the largest size and 3", SIZE_MAX, 3, 3, SIZE_MAX, 3},
+  {"the largest size and the one below", SIZE_MAX, SIZE_MAX - 1, SIZE_MAX - 1, SIZE_MAX, 1},
+  {"the largest size twice", SIZE_MAX, SIZE_MAX, SIZE_MAX, SIZE_MAX, SIZE_MAX},
+};
+
+/**
+ * Compare each two sizes, and find their greatest common divisor.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_pairs(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(pair_cases) / sizeof(pair_cases[0]); i++) {
+    const struct pair_case *test = &pair_cases[i];
+    size_t smaller = num_smaller_size(test->first, test->second);
+    size_t larger = num_larger_size(test->first, test->second);
+    size_t divisor = num_greatest_common_divisor(test->first, test->second);
+    failure_count += unit_test_report("num_smaller_size()", smaller == test->smaller, test->name);
+    failure_count += unit_test_report("num_larger_size()", larger == test->larger, test->name);
+    failure_count += unit_test_report("num_greatest_common_divisor()", divisor == test->divisor, test->name);
+  }
+  return failure_count;
+}
+
+/**
+ * A size and two others.
+ */
+struct size_range_case {
+
+  /**
+   * How they stand.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The size.
+   *
+   * @var size_t size.
+   */
+  size_t size;
+
+  /**
+   * The smallest size that is allowed.
+   *
+   * @var size_t smallest.
+   */
+  size_t smallest;
+
+  /**
+   * The largest one.
+   *
+   * @var size_t largest.
+   */
+  size_t largest;
+
+  /**
+   * Whether the size stands between them.
+   *
+   * @var int expected.
+   */
+  int expected;
+};
+
+/**
+ * The ranges of sizes. In the last two, a double holds the same number for the size and for the bound.
+ */
+static const struct size_range_case size_range_cases[] = {
+  {"a size inside", 5, 2, 9, 1},
+  {"the smallest one", 2, 2, 9, 1},
+  {"the largest one", 9, 2, 9, 1},
+  {"one below the smallest", 1, 2, 9, 0},
+  {"one above the largest", 10, 2, 9, 0},
+  {"0 from 1 on", 0, 1, 9, 0},
+  {"a range of one size", 7, 7, 7, 1},
+  {"the whole range, at its end", SIZE_MAX, 0, SIZE_MAX, 1},
+  {"one above a large bound", ((size_t)1 << 53) + 1, 0, (size_t)1 << 53, 0},
+  {"one below a large bound", SIZE_MAX - 1, SIZE_MAX, SIZE_MAX, 0},
+};
+
+/**
+ * Ask about each range of sizes.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_size_ranges(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(size_range_cases) / sizeof(size_range_cases[0]); i++) {
+    const struct size_range_case *test = &size_range_cases[i];
+    int answer = num_is_size_between(test->size, test->smallest, test->largest);
+    failure_count += unit_test_report("num_is_size_between()", answer == test->expected, test->name);
+  }
+  return failure_count;
+}
+
+/**
+ * An int and two others.
+ */
+struct int_range_case {
+
+  /**
+   * How they stand.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The int.
+   *
+   * @var int value.
+   */
+  int value;
+
+  /**
+   * The smallest int that is allowed.
+   *
+   * @var int smallest.
+   */
+  int smallest;
+
+  /**
+   * The largest one.
+   *
+   * @var int largest.
+   */
+  int largest;
+
+  /**
+   * Whether the int stands between them.
+   *
+   * @var int expected.
+   */
+  int expected;
+};
+
+/**
+ * The ranges of ints.
+ */
+static const struct int_range_case int_range_cases[] = {
+  {"an int inside", 5, -2, 9, 1},
+  {"the smallest one", -2, -2, 9, 1},
+  {"the largest one", 9, -2, 9, 1},
+  {"one below the smallest", -3, -2, 9, 0},
+  {"one above the largest", 10, -2, 9, 0},
+  {"a range of one int", 7, 7, 7, 1},
+  {"the whole range, at its start", INT_MIN, INT_MIN, INT_MAX, 1},
+  {"the whole range, at its end", INT_MAX, INT_MIN, INT_MAX, 1},
+  {"the smallest int from 0 on", INT_MIN, 0, INT_MAX, 0},
+};
+
+/**
+ * Ask about each range of ints.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_int_ranges(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(int_range_cases) / sizeof(int_range_cases[0]); i++) {
+    const struct int_range_case *test = &int_range_cases[i];
+    int answer = num_is_int_between(test->value, test->smallest, test->largest);
+    failure_count += unit_test_report("num_is_int_between()", answer == test->expected, test->name);
+  }
+  return failure_count;
+}
+
+/**
+ * Ask which sizes an int can hold.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_int_sizes(void) {
+  size_t largest_int = (size_t)INT_MAX;
+  int fits_none = num_fits_int(0);
+  int fits_largest = num_fits_int(largest_int);
+  int fits_above = num_fits_int(largest_int + 1);
+  int fits_all = num_fits_int(SIZE_MAX);
+  int failure_count = unit_test_report("num_fits_int()", fits_none == 1, "0");
+  failure_count += unit_test_report("num_fits_int()", fits_largest == 1, "the largest int");
+  failure_count += unit_test_report("num_fits_int()", fits_above == 0, "one above the largest int");
+  return failure_count + unit_test_report("num_fits_int()", fits_all == 0, "the largest size");
+}
+
+/** {@inheritdoc} */
+int run_whole_number_unit_tests(void) {
+  int failure_count = check_pairs();
+  failure_count += check_size_ranges();
+  failure_count += check_int_ranges();
+  failure_count += check_int_sizes();
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+}
