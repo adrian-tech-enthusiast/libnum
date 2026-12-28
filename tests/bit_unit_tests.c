@@ -27,7 +27,7 @@ static int check_left_turns(void) {
   int wrong_count = 0;
   for (unsigned i = 0; i <= MOST_PLACES; i++) {
     uint64_t turned = num_rotate_left64(start, i);
-    wrong_count += turned != expected;
+    wrong_count += (turned != expected);
     uint64_t top_bit = expected >> 63;
     expected = (expected << 1) | top_bit;
   }
@@ -48,7 +48,7 @@ static int check_right_turns(void) {
   int wrong_count = 0;
   for (unsigned i = 0; i <= MOST_PLACES; i++) {
     uint32_t turned = num_rotate_right32(start, i);
-    wrong_count += turned != expected;
+    wrong_count += (turned != expected);
     uint32_t bottom_bit = expected & 1;
     expected = (expected >> 1) | (bottom_bit << 31);
   }
@@ -81,7 +81,7 @@ static int check_mixed_words(void) {
   for (size_t i = 0; i < sizeof(known_numbers) / sizeof(known_numbers[0]); i++) {
     state = state + UINT64_C(0x9E3779B97F4A7C15);
     uint64_t mixed = num_mix64(state);
-    wrong_count += mixed != known_numbers[i];
+    wrong_count += (mixed != known_numbers[i]);
   }
   uint64_t mixed_zero = num_mix64(0);
   int failure_count = unit_test_report("num_mix64()", wrong_count == 0, "the first numbers of SplitMix64");

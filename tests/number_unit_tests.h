@@ -2,6 +2,7 @@
  * @file number_unit_tests.h
  * @brief The tests of the functions of one number.
  */
+
 #ifndef NUMBER_UNIT_TESTS_H
 #define NUMBER_UNIT_TESTS_H
 

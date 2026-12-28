@@ -334,7 +334,7 @@ static inline size_t num_find_pair(size_t smaller, size_t larger, size_t count) 
  */
 static inline uint64_t num_rotate_left64(uint64_t word, unsigned bit_count) {
   unsigned left_count = bit_count % 64;
-  unsigned right_count = (64 - left_count) % 64;  // A shift by all 64 places isn't defined in C.
+  unsigned right_count = (64 - left_count) % 64; // A shift by all 64 places isn't defined in C.
   return (word << left_count) | (word >> right_count);
 }
 
@@ -352,7 +352,7 @@ static inline uint64_t num_rotate_left64(uint64_t word, unsigned bit_count) {
  */
 static inline uint32_t num_rotate_right32(uint32_t word, unsigned bit_count) {
   unsigned right_count = bit_count % 32;
-  unsigned left_count = (32 - right_count) % 32;  // A shift by all 32 places isn't defined in C.
+  unsigned left_count = (32 - right_count) % 32; // A shift by all 32 places isn't defined in C.
   return (word >> right_count) | (word << left_count);
 }
 
@@ -647,6 +647,7 @@ static inline size_t num_find_largest(const double *values, size_t count) {
   while (largest < count && isnan(values[largest])) {
     largest++;
   }
+
   // A NaN behind this place is never larger than another number.
   for (size_t i = largest + 1; i < count; i++) {
     if (values[i] > values[largest]) {

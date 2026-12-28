@@ -321,7 +321,7 @@ static int check_sums(void) {
 static int check_fine_digits(void) {
   // The number comes from a text, so that the compiler can't answer the question itself.
   long double one = strtold("1", NULL);
-  int has_all_digits = one + LDBL_EPSILON > one;
+  int has_all_digits = (one + LDBL_EPSILON > one);
   const long double values[] = {one, LDBL_EPSILON, -one};
   long double sum = num_suml(values, 3);
   long double expected = (has_all_digits != 0) ? LDBL_EPSILON : 0.0L;

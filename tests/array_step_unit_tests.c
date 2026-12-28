@@ -393,7 +393,7 @@ static int check_step(const struct step_case *test, size_t count) {
   }
   test->take_step(arrays.first, arrays.second, &arrays.room[1], count);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s with %zu values", test->name, count);  // The room is enough for each name.
+  (void)snprintf(name, sizeof(name), "%s with %zu values", test->name, count); // The room is enough for each name.
   return unit_test_identical(name, arrays.room, arrays.expected, ROOM_SIZE);
 }
 
@@ -418,12 +418,12 @@ static int check_replaced_input(const struct step_case *test) {
   }
   test->take_step(arrays.first, arrays.second, arrays.second, MOST_VALUES);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s into the second array", test->name);  // The room is enough for each name.
+  (void)snprintf(name, sizeof(name), "%s into the second array", test->name); // The room is enough for each name.
   int failure_count = unit_test_identical(name, arrays.second, instead_of_second, MOST_VALUES);
 
   start_arrays(&arrays);
   test->take_step(arrays.first, arrays.second, arrays.first, MOST_VALUES);
-  (void)snprintf(name, sizeof(name), "%s into the first array", test->name);  // The same.
+  (void)snprintf(name, sizeof(name), "%s into the first array", test->name); // The same.
   failure_count += unit_test_identical(name, arrays.first, instead_of_first, MOST_VALUES);
 
   start_arrays(&arrays);
@@ -431,7 +431,7 @@ static int check_replaced_input(const struct step_case *test) {
     instead_of_second[i] = test->compute(arrays.second[i], arrays.second[i], arrays.second[i]);
   }
   test->take_step(arrays.second, arrays.second, arrays.second, MOST_VALUES);
-  (void)snprintf(name, sizeof(name), "%s with one array for all three", test->name);  // The same.
+  (void)snprintf(name, sizeof(name), "%s with one array for all three", test->name); // The same.
   return failure_count + unit_test_identical(name, arrays.second, instead_of_second, MOST_VALUES);
 }
 
@@ -449,7 +449,7 @@ static int check_steps(void) {
       failure_count += check_step(&step_cases[i], counts[k]);
     }
     failure_count += check_replaced_input(&step_cases[i]);
-    step_cases[i].take_step(NULL, NULL, NULL, 0);  // The sanitizers stop a function that uses NULL here.
+    step_cases[i].take_step(NULL, NULL, NULL, 0); // The sanitizers stop a function that uses NULL here.
   }
   return failure_count;
 }
