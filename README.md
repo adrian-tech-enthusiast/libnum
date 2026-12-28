@@ -21,8 +21,9 @@ is one header, so the compiler can place each function's code where it is called
 - **Nothing to link, or at most the math library:** `gcc` with glibc doesn't need that one either.
   There is no library file, no global state and no allocation.
 
-**What belongs here:** a question about plain numbers, a short calculation with a few of them, or a
-step with a plain array of them, that any program could need. A function stays when several programs
+**What belongs here:** a question about plain numbers or about plain arrays of them, a short
+calculation with a few numbers, or a step with an array, that any program could need. Whether two
+arrays begin inside each other is such a question. A function stays when several programs
 or libraries need it, also when it is one comparison: it has one name then, and the same answer for
 NaN everywhere.
 
@@ -122,6 +123,7 @@ for no, and the answer for NaN is no.
 | `int num_is_probability_below_one(double value)` | from 0 up to 1, without 1? |
 | `int num_is_between(double value, double smallest, double largest)` | between two others, or one of them? |
 | `double num_clamp(double value, double smallest, double largest)` | cuts a number to two bounds |
+| `double num_weigh(double value, double weight)`, `num_weighf()`, `num_weighl()` | the product; 0 for a weight of 0, also when the number is infinite or NaN |
 | `double num_relative_difference(double value, double expected)` | the difference as a share of the expected number |
 | `double num_interpolate(const struct num_point *first, const struct num_point *second, double place)` | the value at a place of the straight line through two points |
 
@@ -157,7 +159,9 @@ have a count each:
 | `size_t num_count_size(size_t size, const size_t *sizes, size_t count)` | how many times is this size there? |
 | `int num_have_same_sizes(const size_t *first, const size_t *second, size_t count)` | do two short arrays hold the same sizes, in whatever order? |
 | `size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do two sets share? |
-| `size_t num_find_largest(const double *values, size_t count)` | the place of the largest value; `count` when there is none |
+| `size_t num_find_largest(const double *values, size_t count)` | the place of the largest value, passing over NaN; `count` when there is none |
+| `double num_largest(const double *values, size_t count)`, `num_largestf()`, `num_largestl()` | the largest value itself, or NaN when one of them is NaN; it needs at least one value |
+| `int num_are_shifted(const double *first, const double *second, size_t count)`, `num_are_shiftedf()`, `num_are_shiftedl()` | does one array begin inside the other one, but not at the same place? |
 | `double num_sum(const double *values, size_t count)`, `num_sumf()`, `num_suml()` | the sum; the one of floats is a `double` |
 | `double num_mean(const double *values, size_t count)` | the sum, divided by how many values there are; NaN without a value |
 | `double num_sum_products(double start, const double *first, const double *second, size_t count)` | the start value and the products of two arrays, added up |
@@ -180,7 +184,8 @@ the last argument:
 **What a caller has to know:**
 
 - **No array is refused.** A function can't find out how long an array is, so the count has to be
-  right. NULL is allowed only when the count is 0.
+  right. NULL is allowed only when the count is 0. `num_largest()` and its two other forms need a
+  count of at least 1.
 - **The results may stand in the place of an input, but not begin inside of one.** Only
   `num_copy()` allows that too.
 

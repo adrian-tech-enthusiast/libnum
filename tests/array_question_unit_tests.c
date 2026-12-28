@@ -20,6 +20,16 @@
 #define MOST_VALUES 4
 
 /**
+ * The number of values in the room in which two arrays stand.
+ */
+#define ROOM_SIZE 20
+
+/**
+ * How many values each of these two arrays has.
+ */
+#define SHIFTED_COUNT 9
+
+/**
  * The limit of the question about the size of the values.
  */
 #define SIZE_LIMIT 2.0
@@ -487,6 +497,193 @@ static int check_means(void) {
 }
 
 /**
+ * Some values, and the largest one.
+ */
+struct largest_case {
+
+  /**
+   * What is special about them.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The values.
+   *
+   * @var long double values[MOST_VALUES].
+   */
+  long double values[MOST_VALUES];
+
+  /**
+   * How many there are.
+   *
+   * @var size_t count.
+   */
+  size_t count;
+
+  /**
+   * The largest one, or NaN.
+   *
+   * @var long double expected.
+   */
+  long double expected;
+};
+
+/**
+ * The values, which all three types hold. What stands behind the last one is larger, so reading
+ * too far shows.
+ */
+static const struct largest_case largest_cases[] = {
+  {"the largest first", {3.0L, 1.0L, 2.0L, 9.0L}, 3, 3.0L},
+  {"the largest in the middle", {1.0L, 3.0L, 2.0L, 9.0L}, 3, 3.0L},
+  {"the largest last", {1.0L, 2.0L, 3.0L, 9.0L}, 3, 3.0L},
+  {"numbers below 0", {-3.0L, -1.0L, -2.0L, 9.0L}, 3, -1.0L},
+  {"one value", {-5.0L, 9.0L, 9.0L, 9.0L}, 1, -5.0L},
+  {"one value that is NaN", {NAN, 9.0L, 9.0L, 9.0L}, 1, NAN},
+  {"NaN first", {NAN, 1.0L, 2.0L, 9.0L}, 3, NAN},
+  {"NaN in the middle", {1.0L, NAN, 2.0L, 9.0L}, 3, NAN},
+  {"NaN last", {1.0L, 2.0L, NAN, 9.0L}, 3, NAN},
+  {"NaN behind +infinity", {INFINITY, NAN, 2.0L, 9.0L}, 3, NAN},
+  {"NaN before +infinity", {1.0L, NAN, INFINITY, 9.0L}, 3, NAN},
+  {"+infinity", {1.0L, INFINITY, 2.0L, 9.0L}, 3, INFINITY},
+  {"-infinity beside a number", {-INFINITY, -7.0L, -INFINITY, 9.0L}, 3, -7.0L},
+  {"nothing but -infinity", {-INFINITY, -INFINITY, -INFINITY, 9.0L}, 3, -INFINITY},
+};
+
+/**
+ * Look for the largest value of each case, in the three types.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_largest_values(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(largest_cases) / sizeof(largest_cases[0]); i++) {
+    const struct largest_case *test = &largest_cases[i];
+    double doubles[MOST_VALUES];
+    float floats[MOST_VALUES];
+    for (size_t k = 0; k < MOST_VALUES; k++) {
+      doubles[k] = (double)test->values[k];
+      floats[k] = (float)test->values[k];
+    }
+    double largest = num_largest(doubles, test->count);
+    float largestf = num_largestf(floats, test->count);
+    long double largestl = num_largestl(test->values, test->count);
+    int is_right = unit_test_is_same_number(largest, (double)test->expected);
+    failure_count += unit_test_report("num_largest()", is_right != 0, test->name);
+    is_right = unit_test_is_same_numberf(largestf, (float)test->expected);
+    failure_count += unit_test_report("num_largestf()", is_right != 0, test->name);
+    is_right = unit_test_is_same_numberl(largestl, test->expected);
+    failure_count += unit_test_report("num_largestl()", is_right != 0, test->name);
+  }
+  return failure_count;
+}
+
+/**
+ * Look for the largest of two values that differ in their last digit only.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_largest_digits(void) {
+  const double doubles[] = {1.0, 1.0 + DBL_EPSILON, 1.0};
+  double largest = num_largest(doubles, 3);
+  int failure_count = unit_test_report("num_largest()", largest == 1.0 + DBL_EPSILON, "the last digit of a double counts");
+  if (!keeps_long_double_digits()) {
+    return failure_count;
+  }
+  const long double long_doubles[] = {1.0L, 1.0L + LDBL_EPSILON, 1.0L};
+  long double largestl = num_largestl(long_doubles, 3);
+  return failure_count + unit_test_report("num_largestl()", largestl == 1.0L + LDBL_EPSILON, "the last digit of a long double counts");
+}
+
+/**
+ * Two arrays in one room.
+ */
+struct shift_case {
+
+  /**
+   * How they stand.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * Where the first one begins.
+   *
+   * @var size_t first_place.
+   */
+  size_t first_place;
+
+  /**
+   * Where the second one begins.
+   *
+   * @var size_t second_place.
+   */
+  size_t second_place;
+
+  /**
+   * How many values each has.
+   *
+   * @var size_t count.
+   */
+  size_t count;
+
+  /**
+   * 1 when one begins inside the other one, but not at the same place; otherwise 0.
+   *
+   * @var int expected.
+   */
+  int expected;
+};
+
+/**
+ * The arrays.
+ */
+static const struct shift_case shift_cases[] = {
+  {"one array in the place of both", 5, 5, SHIFTED_COUNT, 0},
+  {"the second one begins one value later", 1, 2, SHIFTED_COUNT, 1},
+  {"the second one begins two values later", 1, 3, SHIFTED_COUNT, 1},
+  {"the second one begins many values later", 1, 7, SHIFTED_COUNT, 1},
+  {"the second one begins at the last value of the first one", 1, 9, SHIFTED_COUNT, 1},
+  {"the second one stands right behind the first one", 1, 10, SHIFTED_COUNT, 0},
+  {"the second one stands far behind the first one", 0, 11, SHIFTED_COUNT, 0},
+  {"the first one begins one value later", 2, 1, SHIFTED_COUNT, 1},
+  {"the first one begins two values later", 3, 1, SHIFTED_COUNT, 1},
+  {"the first one begins many values later", 7, 1, SHIFTED_COUNT, 1},
+  {"the first one begins at the last value of the second one", 9, 1, SHIFTED_COUNT, 1},
+  {"the first one stands right behind the second one", 10, 1, SHIFTED_COUNT, 0},
+  {"the first one stands far behind the second one", 11, 0, SHIFTED_COUNT, 0},
+  {"two values side by side", 1, 2, 1, 0},
+  {"no values", 1, 2, 0, 0},
+};
+
+/**
+ * Ask about each pair of arrays, in the three types.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_shifted_arrays(void) {
+  static const double doubles[ROOM_SIZE];
+  static const float floats[ROOM_SIZE];
+  static const long double long_doubles[ROOM_SIZE];
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(shift_cases) / sizeof(shift_cases[0]); i++) {
+    const struct shift_case *test = &shift_cases[i];
+    int answer = num_are_shifted(&doubles[test->first_place], &doubles[test->second_place], test->count);
+    int answerf = num_are_shiftedf(&floats[test->first_place], &floats[test->second_place], test->count);
+    int answerl = num_are_shiftedl(&long_doubles[test->first_place], &long_doubles[test->second_place], test->count);
+    failure_count += unit_test_report("num_are_shifted()", answer == test->expected, test->name);
+    failure_count += unit_test_report("num_are_shiftedf()", answerf == test->expected, test->name);
+    failure_count += unit_test_report("num_are_shiftedl()", answerl == test->expected, test->name);
+  }
+  return failure_count;
+}
+
+/**
  * Ask about no values, where the array is NULL.
  *
  * @return int
@@ -510,6 +707,10 @@ static int check_missing_arrays(void) {
   int are_right = are_finite != 0 && are_non_negative != 0 && are_within != 0;
   int are_all_probabilities = are_probabilities != 0 && are_probabilitiesf != 0 && are_probabilitiesl != 0;
   int hold_nothing = holds_nan == 0 && holds_size == 0 && largest == 0;
+  int are_shifted = num_are_shifted(NULL, NULL, 0);
+  int are_shiftedf = num_are_shiftedf(NULL, NULL, 0);
+  int are_shiftedl = num_are_shiftedl(NULL, NULL, 0);
+  int stand_apart = are_shifted == 0 && are_shiftedf == 0 && are_shiftedl == 0;
   double mean = num_mean(NULL, 0);
   int have_no_sum = sum == 0.0 && sumf == 0.0 && suml == 0.0L;
   int has_no_mean = isnan(mean);
@@ -517,6 +718,7 @@ static int check_missing_arrays(void) {
   int failure_count = unit_test_report("NULL for no values", are_right != 0, "all of them are right");
   failure_count += unit_test_report("NULL for no values", are_all_probabilities != 0, "all of them are probabilities");
   failure_count += unit_test_report("NULL for no values", hold_nothing != 0, "nothing is there");
+  failure_count += unit_test_report("NULL for no values", stand_apart != 0, "no array begins inside the other one");
   failure_count += unit_test_report("NULL for no values", have_no_sum != 0 && are_starts_left != 0, "the sum is 0, or its start");
   return failure_count + unit_test_report("NULL for no values", has_no_mean != 0, "there is no mean");
 }
@@ -622,6 +824,9 @@ int run_array_question_unit_tests(void) {
   failure_count += check_sums_of_products();
   failure_count += check_products_taken_away();
   failure_count += check_means();
+  failure_count += check_largest_values();
+  failure_count += check_largest_digits();
+  failure_count += check_shifted_arrays();
   failure_count += check_missing_arrays();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
