@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <test.h>
 #include "../include/num.h"
+#include "long_double_digits.h"
 #include "number_unit_tests.h"
 
 /**
@@ -213,18 +214,6 @@ static const struct long_double_case fine_cases[] = {
 };
 
 /**
- * Tell whether the machine keeps all digits of a long double. Valgrind doesn't.
- *
- * @return int
- *   1 when it does; otherwise 0.
- */
-static int has_all_digits(void) {
-  // The number comes from a text, so that the compiler can't answer the question itself.
-  long double one = strtold("1", NULL);
-  return one + LDBL_EPSILON > one;
-}
-
-/**
  * Ask whether each long double of a table is a probability.
  *
  * @param const struct long_double_case *cases
@@ -252,7 +241,7 @@ static int check_long_double_cases(const struct long_double_case *cases, size_t 
  */
 static int check_long_double_probabilities(void) {
   int failure_count = check_long_double_cases(long_double_cases, sizeof(long_double_cases) / sizeof(long_double_cases[0]));
-  if (has_all_digits()) {
+  if (keeps_long_double_digits()) {
     failure_count += check_long_double_cases(fine_cases, sizeof(fine_cases) / sizeof(fine_cases[0]));
   }
   return failure_count;
@@ -324,6 +313,11 @@ static const struct range_case range_cases[] = {
   {"a range of one number, and this one", 7.0, 7.0, 7.0, 1, 7.0},
   {"a range of one number, and a larger one", 8.0, 7.0, 7.0, 0, 7.0},
   {"-0 from 0 on", -0.0, 0.0, 1.0, 1, -0.0},
+  {"NaN as the smallest number, and one below the largest", 1.0, NAN, 3.0, 0, 1.0},
+  {"NaN as the smallest number, and one above the largest", 5.0, NAN, 3.0, 0, 3.0},
+  {"NaN as the largest number, and one above the smallest", 1.0, -2.0, NAN, 0, 1.0},
+  {"NaN as the largest number, and one below the smallest", -5.0, -2.0, NAN, 0, -2.0},
+  {"NaN as both bounds", 1.0, NAN, NAN, 0, 1.0},
 };
 
 /**
@@ -342,54 +336,8 @@ static int check_ranges(void) {
     int is_right = unit_test_is_same_number(clamped, test->clamped);
     failure_count += unit_test_report("num_clamp()", is_right != 0, test->name);
   }
-
-  // Without a bound there is no answer but no.
-  int without_smallest = num_is_between(1.0, NAN, 3.0);
-  int without_largest = num_is_between(1.0, -2.0, NAN);
-  failure_count += unit_test_report("num_is_between()", without_smallest == 0, "NaN as the smallest number");
-  return failure_count + unit_test_report("num_is_between()", without_largest == 0, "NaN as the largest number");
+  return failure_count;
 }
-
-/**
- * A line through two points, and its value at one place.
- */
-struct line_case {
-
-  /**
-   * What is special about it.
-   *
-   * @var const char *name.
-   */
-  const char *name;
-
-  /**
-   * One point of the line.
-   *
-   * @var struct num_point first.
-   */
-  struct num_point first;
-
-  /**
-   * The other point.
-   *
-   * @var struct num_point second.
-   */
-  struct num_point second;
-
-  /**
-   * The place.
-   *
-   * @var double place.
-   */
-  double place;
-
-  /**
-   * The value at the place.
-   *
-   * @var double value.
-   */
-  double value;
-};
 
 /**
  * Two numbers, and their difference as a share.
@@ -448,6 +396,64 @@ static const struct difference_case difference_cases[] = {
 };
 
 /**
+ * Compare each two numbers.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_differences(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(difference_cases) / sizeof(difference_cases[0]); i++) {
+    const struct difference_case *test = &difference_cases[i];
+    double share = num_relative_difference(test->value, test->expected);
+    int is_right = unit_test_is_same_number(share, test->share);
+    failure_count += unit_test_report("num_relative_difference()", is_right != 0, test->name);
+  }
+  return failure_count;
+}
+
+/**
+ * A line through two points, and its value at one place.
+ */
+struct line_case {
+
+  /**
+   * What is special about it.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * One point of the line.
+   *
+   * @var struct num_point first.
+   */
+  struct num_point first;
+
+  /**
+   * The other point.
+   *
+   * @var struct num_point second.
+   */
+  struct num_point second;
+
+  /**
+   * The place.
+   *
+   * @var double place.
+   */
+  double place;
+
+  /**
+   * The value at the place.
+   *
+   * @var double value.
+   */
+  double value;
+};
+
+/**
  * The lines. The numbers of the cases about the order of the steps were calculated by hand with
  * each order: only this one gives these last bits.
  */
@@ -469,24 +475,16 @@ static const struct line_case line_cases[] = {
   {"a value that is NaN", {1.0, NAN}, {3.0, 20.0}, 2.0, NAN},
   {"a second value that is infinite", {1.0, 10.0}, {3.0, INFINITY}, 2.0, INFINITY},
   {"a second place that is infinite", {1.0, 10.0}, {INFINITY, 20.0}, 2.0, 10.0},
+  {"a first place that is infinite", {INFINITY, 10.0}, {1.0, 20.0}, 2.0, NAN},
+  {"the first place, where the first value is -0", {1.0, -0.0}, {3.0, 5.0}, 1.0, 0.0},
+  {"a second value that is lost beside the first one", {0.0, 1e16}, {1.0, 1.0}, 1.0, 0.0},
+  {"values too far from each other, at the first place", {0.0, 1e308}, {1.0, -1e308}, 0.0, NAN},
+  {"values too far from each other, halfway", {0.0, 1e308}, {1.0, -1e308}, 0.5, -INFINITY},
+  {"places too far from each other, halfway", {-1e308, 1.0}, {1e308, 2.0}, 0.0, 1.0},
+  {"places too far from each other, at the second place", {-1e308, 1.0}, {1e308, 2.0}, 1e308, NAN},
+  {"a place too far from the first one", {-1e308, 1.0}, {0.0, 2.0}, 1e308, INFINITY},
+  {"a place too far from the first one, on a flat line", {-1e308, 1.0}, {0.0, 1.0}, 1e308, NAN},
 };
-
-/**
- * Compare each two numbers.
- *
- * @return int
- *   The number of failures.
- */
-static int check_differences(void) {
-  int failure_count = 0;
-  for (size_t i = 0; i < sizeof(difference_cases) / sizeof(difference_cases[0]); i++) {
-    const struct difference_case *test = &difference_cases[i];
-    double share = num_relative_difference(test->value, test->expected);
-    int is_right = unit_test_is_same_number(share, test->share);
-    failure_count += unit_test_report("num_relative_difference()", is_right != 0, test->name);
-  }
-  return failure_count;
-}
 
 /**
  * Check each line at one place.

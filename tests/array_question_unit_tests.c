@@ -12,6 +12,7 @@
 #include <test.h>
 #include "../include/num.h"
 #include "array_question_unit_tests.h"
+#include "long_double_digits.h"
 
 /**
  * The most values that a case has.
@@ -124,6 +125,7 @@ static const struct array_case array_cases[] = {
   {"the largest one twice", {0.25, 0.75, 0.75, NAN}, 3, 1, 1, 1, 1, 0, 1},
   {"the last one above 1", {0.0, 1.0, 1.0 + DBL_EPSILON, NAN}, 3, 1, 1, 1, 0, 0, 2},
   {"zeros of both signs", {0.0, -0.0, 0.0, NAN}, 3, 1, 1, 1, 1, 0, 0},
+  {"-0 before 0", {-0.0, 0.0, -1.0, NAN}, 3, 1, 0, 1, 0, 0, 0},
   {"the first one below 0", {-DBL_TRUE_MIN, 0.0, 1.0, NAN}, 3, 1, 0, 1, 0, 0, 2},
   {"numbers at the limit of the size", {-2.0, 2.0, 0.0, NAN}, 3, 1, 0, 1, 0, 0, 1},
   {"the last one above the limit", {-2.0, 0.0, 2.0 + (2.0 * DBL_EPSILON), NAN}, 3, 1, 0, 0, 0, 0, 2},
@@ -159,6 +161,75 @@ static int check_arrays(void) {
     failure_count += unit_test_report("num_are_probabilities()", are_probabilities == test->are_probabilities, test->name);
     failure_count += unit_test_report("num_holds_nan()", holds_nan == test->holds_nan, test->name);
     failure_count += unit_test_report("num_find_largest()", largest == test->largest, test->name);
+  }
+  return failure_count;
+}
+
+/**
+ * A limit, and whether two arrays are within it.
+ */
+struct limit_case {
+
+  /**
+   * What is special about it.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The limit.
+   *
+   * @var double limit.
+   */
+  double limit;
+
+  /**
+   * Whether 0 is within it.
+   *
+   * @var int holds_zero.
+   */
+  int holds_zero;
+
+  /**
+   * Whether both infinities are.
+   *
+   * @var int holds_infinities.
+   */
+  int holds_infinities;
+};
+
+/**
+ * The limits that aren't a number above 0.
+ */
+static const struct limit_case limit_cases[] = {
+  {"a limit that is NaN", NAN, 0, 0},
+  {"a limit below 0", -1.0, 0, 0},
+  {"-infinity as the limit", -INFINITY, 0, 0},
+  {"0 as the limit", 0.0, 1, 0},
+  {"-0 as the limit", -0.0, 1, 0},
+  {"+infinity as the limit", INFINITY, 1, 1},
+};
+
+/**
+ * Ask whether 0, both infinities, NaN and no value at all are within each limit.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_limits(void) {
+  static const double zero[] = {0.0};
+  static const double infinities[] = {INFINITY, -INFINITY};
+  static const double no_number[] = {NAN};
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(limit_cases) / sizeof(limit_cases[0]); i++) {
+    const struct limit_case *test = &limit_cases[i];
+    int holds_zero = num_are_within(zero, test->limit, 1);
+    int holds_infinities = num_are_within(infinities, test->limit, 2);
+    int holds_no_number = num_are_within(no_number, test->limit, 1);
+    int holds_nothing = num_are_within(no_number, test->limit, 0);
+    failure_count += unit_test_report("num_are_within()", holds_zero == test->holds_zero && holds_infinities == test->holds_infinities, test->name);
+    failure_count += unit_test_report("num_are_within(), a NaN and no value", holds_no_number == 0 && holds_nothing == 1, test->name);
   }
   return failure_count;
 }
@@ -319,9 +390,8 @@ static int check_sums(void) {
  *   The number of failures.
  */
 static int check_fine_digits(void) {
-  // The number comes from a text, so that the compiler can't answer the question itself.
-  long double one = strtold("1", NULL);
-  int has_all_digits = (one + LDBL_EPSILON > one);
+  int has_all_digits = keeps_long_double_digits();
+  long double one = strtold("1", NULL); // From a text, so that the compiler can't answer itself.
   const long double values[] = {one, LDBL_EPSILON, -one};
   long double sum = num_suml(values, 3);
   long double expected = (has_all_digits != 0) ? LDBL_EPSILON : 0.0L;
@@ -330,6 +400,17 @@ static int check_fine_digits(void) {
   const long double above_one[] = {one + LDBL_EPSILON};
   int answer = num_are_probabilitiesl(above_one, 1);
   return failure_count + unit_test_report("num_are_probabilitiesl()", answer != has_all_digits, "the number right above 1");
+}
+
+/**
+ * Give 1 + 2^-27. Its square is 1 + 2^-26 + 2^-54, and the last part is lost when the product is
+ * rounded. A compiler that joins the product with the sum behind it keeps this part.
+ *
+ * @return double
+ *   The number. It comes from a text, so that the compiler can't calculate with it itself.
+ */
+static double read_near_one(void) {
+  return strtod("0x1.0000002p+0", NULL);
 }
 
 /**
@@ -354,8 +435,7 @@ static int check_sums_of_products(void) {
   double lost_start = num_sum_products(1.0, large, factors, 2);
   failure_count += unit_test_value("num_sum_products(): the start value comes first", lost_start, 0.0, 0.0);
 
-  // The square of 1 + 2^-27 is 1 + 2^-26 + 2^-54. The last part is lost when the product is rounded.
-  static const double near_one[] = {1.0 + 0x1p-27};
+  const double near_one[] = {read_near_one()};
   double rounded = num_sum_products(-1.0 - 0x1p-26, near_one, near_one, 1);
   return failure_count + unit_test_value("num_sum_products(): the product is rounded before it is added", rounded, 0.0, 0.0);
 }
@@ -380,8 +460,7 @@ static int check_products_taken_away(void) {
   double lost_start = num_subtract_products(1.0, large, factors, 2);
   failure_count += unit_test_value("num_subtract_products(): one product after the other", lost_start, 0.0, 0.0);
 
-  // The square of 1 + 2^-27 is 1 + 2^-26 + 2^-54. The last part is lost when the product is rounded.
-  static const double near_one[] = {1.0 + 0x1p-27};
+  const double near_one[] = {read_near_one()};
   double rounded = num_subtract_products(1.0 + 0x1p-26, near_one, near_one, 1);
   return failure_count + unit_test_value("num_subtract_products(): the product is rounded before it is taken away", rounded, 0.0, 0.0);
 }
@@ -532,6 +611,7 @@ static int check_same_sizes(void) {
 /** {@inheritdoc} */
 int run_array_question_unit_tests(void) {
   int failure_count = check_arrays();
+  failure_count += check_limits();
   failure_count += check_probabilities();
   failure_count += check_held_sizes();
   failure_count += check_counted_sizes();

@@ -16,7 +16,9 @@
 #define MOST_PLACES 130
 
 /**
- * Turn a word of 64 bits by one place after the other, and compare each time.
+ * Turn a word of 64 bits by one place after the other, and compare each time. A shift by all 64
+ * places isn't defined in C, and gives the right word on many machines: only the sanitizers
+ * notice one.
  *
  * @return int
  *   The number of failures.
@@ -37,7 +39,8 @@ static int check_left_turns(void) {
 }
 
 /**
- * Turn a word of 32 bits by one place after the other, and compare each time.
+ * Turn a word of 32 bits by one place after the other, and compare each time. Only the
+ * sanitizers notice a shift by all 32 places, as with the 64 above.
  *
  * @return int
  *   The number of failures.
