@@ -260,11 +260,57 @@ static int check_int_sizes(void) {
   return failure_count + unit_test_report("num_fits_int()", fits_all == 0, "the largest size");
 }
 
+/**
+ * Go through all pairs of some numbers, and find the place of each: they come one after the
+ * other, from 0 on.
+ *
+ * @param size_t count
+ *   How many numbers there are.
+ * @param size_t pair_count
+ *   How many pairs they have.
+ * @param const char *name
+ *   What is said about them.
+ *
+ * @return int
+ *   0 when the check passed, otherwise 1.
+ */
+static int check_pair_places(size_t count, size_t pair_count, const char *name) {
+  size_t place = 0;
+  size_t mismatches = 0;
+  for (size_t smaller = 0; smaller < count; smaller++) {
+    for (size_t larger = smaller + 1; larger < count; larger++) {
+      mismatches += (num_find_pair(smaller, larger, count) == place) ? 0 : 1;
+      place++;
+    }
+  }
+  return unit_test_report("num_find_pair()", mismatches == 0 && place == pair_count, name);
+}
+
+/**
+ * Find the places of pairs.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_all_pairs(void) {
+  int failure_count = check_pair_places(2, 1, "two numbers have one pair");
+  failure_count += check_pair_places(4, 6, "four numbers have six pairs, each at its place");
+  failure_count += check_pair_places(43, 903, "43 numbers have 903 pairs, each at its place");
+
+  // 2^32 numbers have 2^31 * (2^32 - 1) pairs.
+  size_t last_place = num_find_pair(4294967294, 4294967295, 4294967296);
+  size_t place_of_first = num_find_pair(0, 1, 4294967296);
+  failure_count += unit_test_report("num_find_pair()", last_place == 9223372034707292159, "the last pair of 2^32 numbers");
+  failure_count += unit_test_report("num_find_pair()", place_of_first == 0, "the first pair of 2^32 numbers");
+  return failure_count;
+}
+
 /** {@inheritdoc} */
 int run_whole_number_unit_tests(void) {
   int failure_count = check_pairs();
   failure_count += check_size_ranges();
   failure_count += check_int_ranges();
   failure_count += check_int_sizes();
+  failure_count += check_all_pairs();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

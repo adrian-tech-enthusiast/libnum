@@ -121,6 +121,7 @@ for no, and the answer for NaN is no.
 | `size_t num_smaller_size(size_t first, size_t second)`, `num_larger_size()` | the smaller and the larger one of two sizes |
 | `int num_fits_int(size_t size)` | can an `int` hold it? |
 | `size_t num_greatest_common_divisor(size_t first, size_t second)` | the largest number that divides both |
+| `size_t num_find_pair(size_t smaller, size_t larger, size_t count)` | the place of a pair in the list of all pairs: 01, 02, 03, 12, 13, 23 |
 
 **The bits of a word:**
 
@@ -135,6 +136,7 @@ have a count each:
 | Function | What it does |
 |---|---|
 | `int num_are_finite(const double *values, size_t count)` | is every value finite? |
+| `int num_are_finite_non_negative(const double *values, size_t count)` | is every value finite, and 0 or above? |
 | `int num_are_within(const double *values, double limit, size_t count)` | is every value at most the limit in size? |
 | `int num_are_probabilities(const double *values, size_t count)`, `num_are_probabilitiesf()`, `num_are_probabilitiesl()` | is every value from 0 to 1? |
 | `int num_holds_nan(const double *values, size_t count)` | is one of them NaN? |
@@ -172,8 +174,9 @@ the last argument:
 ## How it is built
 
 The library is one header, so a program installs it by copying one file. It has five parts, in the
-order of the tables above. Most functions stand alone. Three call another one of the header:
-`num_are_probabilities()` asks `num_is_probability()` for each value, `num_mean()` begins with
+order of the tables above. Most functions stand alone. Four call another one of the header:
+`num_are_probabilities()` asks `num_is_probability()` for each value, and
+`num_are_finite_non_negative()` asks `num_is_finite_non_negative()`. `num_mean()` begins with
 `num_sum()`, and `num_have_same_sizes()` compares two answers of `num_count_size()`.
 
 A function comes for `double`. It has a second and a third form, with the suffixes `f` and `l`,

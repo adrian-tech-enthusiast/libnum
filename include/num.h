@@ -298,6 +298,29 @@ static inline size_t num_greatest_common_divisor(size_t first, size_t second) {
 }
 
 /**
+ * Find the place of a pair in the list of all pairs.
+ *
+ * The pairs of the numbers from 0 to 3 are 01, 02, 03, 12, 13 and 23, in this order. With count
+ * numbers, there are count * (count - 1) / 2 pairs. So an array with one value for each pair
+ * needs no more room than that.
+ *
+ * @param size_t smaller
+ *   The smaller number of the pair.
+ * @param size_t larger
+ *   The larger one. It isn't the same number, and it is below the count.
+ * @param size_t count
+ *   How many numbers there are, from 0 on; at most 2^32.
+ *
+ * @return size_t
+ *   The place, from 0.
+ */
+static inline size_t num_find_pair(size_t smaller, size_t larger, size_t count) {
+  // Each number below the smaller one has a pair with every number above it.
+  size_t pairs_before = smaller * (count - 1) - smaller * (smaller - 1) / 2;
+  return pairs_before + (larger - smaller - 1);
+}
+
+/**
  * Turn the bits of a word of 64 bits to the left. What leaves it at the top comes in at the
  * bottom.
  *
@@ -398,6 +421,27 @@ static inline int num_are_finite(const double *values, size_t count) {
 static inline int num_are_within(const double *values, double limit, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (!(fabs(values[i]) <= limit)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tell whether every value of an array is finite, and 0 or above: counts, weights. It stops at
+ * the first one that isn't.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   1 when all are, also for -0.0 and when there are none; otherwise 0.
+ */
+static inline int num_are_finite_non_negative(const double *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (!num_is_finite_non_negative(values[i])) {
       return 0;
     }
   }
