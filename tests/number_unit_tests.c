@@ -363,39 +363,25 @@ struct line_case {
   const char *name;
 
   /**
+   * One point of the line.
+   *
+   * @var struct num_point first.
+   */
+  struct num_point first;
+
+  /**
+   * The other point.
+   *
+   * @var struct num_point second.
+   */
+  struct num_point second;
+
+  /**
    * The place.
    *
    * @var double place.
    */
   double place;
-
-  /**
-   * The place of the first point.
-   *
-   * @var double first_place.
-   */
-  double first_place;
-
-  /**
-   * The value there.
-   *
-   * @var double first_value.
-   */
-  double first_value;
-
-  /**
-   * The place of the second point.
-   *
-   * @var double second_place.
-   */
-  double second_place;
-
-  /**
-   * The value there.
-   *
-   * @var double second_value.
-   */
-  double second_value;
 
   /**
    * The value at the place.
@@ -466,23 +452,23 @@ static const struct difference_case difference_cases[] = {
  * each order: only this one gives these last bits.
  */
 static const struct line_case line_cases[] = {
-  {"halfway", 2.0, 1.0, 10.0, 3.0, 20.0, 15.0},
-  {"a quarter of the way", 1.5, 1.0, 10.0, 3.0, 20.0, 12.5},
-  {"a line that goes down", 1.5, 1.0, 20.0, 3.0, 10.0, 17.5},
-  {"the second point on the left", 1.5, 3.0, 20.0, 1.0, 10.0, 12.5},
-  {"a flat line", 7.25, 1.0, 5.0, 3.0, 5.0, 5.0},
-  {"a place before the first point", 0.0, 1.0, 10.0, 3.0, 20.0, 5.0},
-  {"a place behind the second point", 5.0, 1.0, 10.0, 3.0, 20.0, 30.0},
-  {"the first place gives exactly the first value", 0.1, 0.1, 1.0 / 7.0, 0.3, 0.7, 1.0 / 7.0},
-  {"the second place gives the second value but for its last bit", 1.0, 0.0, 1.0 / 7.0, 1.0, 1.0 / 30.0, 0x1.111111111111p-5},
-  {"the order of the steps, below 1", 0.2, 0.1, 1.0 / 7.0, 0.3, 1.0, 0x1.2492492492494p-1},
-  {"the order of the steps, above 1", 0.5, 0.4, 4.0 / 7.0, 0.7, 7.0 / 3.0, 0x1.28a28a28a28a2p+0},
-  {"two points at the same place, and another place", 2.0, 1.0, 10.0, 1.0, 20.0, INFINITY},
-  {"two points at the same place, and this place", 1.0, 1.0, 10.0, 1.0, 20.0, NAN},
-  {"a place that is NaN", NAN, 1.0, 10.0, 3.0, 20.0, NAN},
-  {"a value that is NaN", 2.0, 1.0, NAN, 3.0, 20.0, NAN},
-  {"a second value that is infinite", 2.0, 1.0, 10.0, 3.0, INFINITY, INFINITY},
-  {"a second place that is infinite", 2.0, 1.0, 10.0, INFINITY, 20.0, 10.0},
+  {"halfway", {1.0, 10.0}, {3.0, 20.0}, 2.0, 15.0},
+  {"a quarter of the way", {1.0, 10.0}, {3.0, 20.0}, 1.5, 12.5},
+  {"a line that goes down", {1.0, 20.0}, {3.0, 10.0}, 1.5, 17.5},
+  {"the second point on the left", {3.0, 20.0}, {1.0, 10.0}, 1.5, 12.5},
+  {"a flat line", {1.0, 5.0}, {3.0, 5.0}, 7.25, 5.0},
+  {"a place before the first point", {1.0, 10.0}, {3.0, 20.0}, 0.0, 5.0},
+  {"a place behind the second point", {1.0, 10.0}, {3.0, 20.0}, 5.0, 30.0},
+  {"the first place gives exactly the first value", {0.1, 1.0 / 7.0}, {0.3, 0.7}, 0.1, 1.0 / 7.0},
+  {"the second place gives the second value but for its last bit", {0.0, 1.0 / 7.0}, {1.0, 1.0 / 30.0}, 1.0, 0x1.111111111111p-5},
+  {"the order of the steps, below 1", {0.1, 1.0 / 7.0}, {0.3, 1.0}, 0.2, 0x1.2492492492494p-1},
+  {"the order of the steps, above 1", {0.4, 4.0 / 7.0}, {0.7, 7.0 / 3.0}, 0.5, 0x1.28a28a28a28a2p+0},
+  {"two points at the same place, and another place", {1.0, 10.0}, {1.0, 20.0}, 2.0, INFINITY},
+  {"two points at the same place, and this place", {1.0, 10.0}, {1.0, 20.0}, 1.0, NAN},
+  {"a place that is NaN", {1.0, 10.0}, {3.0, 20.0}, NAN, NAN},
+  {"a value that is NaN", {1.0, NAN}, {3.0, 20.0}, 2.0, NAN},
+  {"a second value that is infinite", {1.0, 10.0}, {3.0, INFINITY}, 2.0, INFINITY},
+  {"a second place that is infinite", {1.0, 10.0}, {INFINITY, 20.0}, 2.0, 10.0},
 };
 
 /**
@@ -512,7 +498,7 @@ static int check_lines(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(line_cases) / sizeof(line_cases[0]); i++) {
     const struct line_case *test = &line_cases[i];
-    double value = num_interpolate(test->place, test->first_place, test->first_value, test->second_place, test->second_value);
+    double value = num_interpolate(&test->first, &test->second, test->place);
     int is_right = unit_test_is_same_number(value, test->value);
     failure_count += unit_test_report("num_interpolate()", is_right != 0, test->name);
   }

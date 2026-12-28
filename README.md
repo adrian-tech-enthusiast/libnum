@@ -111,7 +111,7 @@ for no, and the answer for NaN is no.
 | `int num_is_between(double value, double smallest, double largest)` | between two others, or one of them? |
 | `double num_clamp(double value, double smallest, double largest)` | cuts a number to two bounds |
 | `double num_relative_difference(double value, double expected)` | the difference as a share of the expected number |
-| `double num_interpolate(double place, double first_place, double first_value, double second_place, double second_value)` | the value at a place of the straight line through two points |
+| `double num_interpolate(const struct num_point *first, const struct num_point *second, double place)` | the value at a place of the straight line through two points |
 
 **Whole numbers:**
 
