@@ -64,8 +64,8 @@ This program gets three scores and their weights, and gives the weighted mean an
 It refuses a score that isn't a number, and weights that add up to nothing.
 
 ```c
-#include <num.h>
 #include <stdio.h>
+#include <num.h>
 
 int main(void) {
   const double scores[] = {7.5, 9.0, 6.0};
