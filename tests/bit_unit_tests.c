@@ -1,0 +1,97 @@
+/**
+ * @file bit_unit_tests.c
+ * @brief The tests of the functions of the bits of a word.
+ */
+
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <test.h>
+#include "../include/num.h"
+#include "bit_unit_tests.h"
+
+/**
+ * The most places by which the tests turn a word: more than two whole turns of 64.
+ */
+#define MOST_PLACES 130
+
+/**
+ * Turn a word of 64 bits by one place after the other, and compare each time.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_left_turns(void) {
+  uint64_t start = UINT64_C(0x8123456789ABCDEF);
+  uint64_t expected = start;
+  int wrong_count = 0;
+  for (unsigned i = 0; i <= MOST_PLACES; i++) {
+    uint64_t turned = num_rotate_left64(start, i);
+    wrong_count += turned != expected;
+    uint64_t top_bit = expected >> 63;
+    expected = (expected << 1) | top_bit;
+  }
+  uint64_t by_a_byte = num_rotate_left64(start, 8);
+  int failure_count = unit_test_report("num_rotate_left64()", by_a_byte == UINT64_C(0x23456789ABCDEF81), "by 8 places");
+  return failure_count + unit_test_report("num_rotate_left64()", wrong_count == 0, "by 0 to 130 places, the same as one place after the other");
+}
+
+/**
+ * Turn a word of 32 bits by one place after the other, and compare each time.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_right_turns(void) {
+  uint32_t start = UINT32_C(0x81234567);
+  uint32_t expected = start;
+  int wrong_count = 0;
+  for (unsigned i = 0; i <= MOST_PLACES; i++) {
+    uint32_t turned = num_rotate_right32(start, i);
+    wrong_count += turned != expected;
+    uint32_t bottom_bit = expected & 1;
+    expected = (expected >> 1) | (bottom_bit << 31);
+  }
+  uint32_t by_a_byte = num_rotate_right32(start, 8);
+  int failure_count = unit_test_report("num_rotate_right32()", by_a_byte == UINT32_C(0x67812345), "by 8 places");
+  return failure_count + unit_test_report("num_rotate_right32()", wrong_count == 0, "by 0 to 130 places, the same as one place after the other");
+}
+
+/**
+ * What the SplitMix64 generator gives with the seed 1234567. Its state grows by one constant
+ * before each number, and the number is the mixed state.
+ */
+static const uint64_t known_numbers[] = {
+  UINT64_C(6457827717110365317),
+  UINT64_C(3203168211198807973),
+  UINT64_C(9817491932198370423),
+  UINT64_C(4593380528125082431),
+  UINT64_C(16408922859458223821),
+};
+
+/**
+ * Mix the states of the generator.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_mixed_words(void) {
+  uint64_t state = 1234567;
+  int wrong_count = 0;
+  for (size_t i = 0; i < sizeof(known_numbers) / sizeof(known_numbers[0]); i++) {
+    state = state + UINT64_C(0x9E3779B97F4A7C15);
+    uint64_t mixed = num_mix64(state);
+    wrong_count += mixed != known_numbers[i];
+  }
+  uint64_t mixed_zero = num_mix64(0);
+  int failure_count = unit_test_report("num_mix64()", wrong_count == 0, "the first numbers of SplitMix64");
+  return failure_count + unit_test_report("num_mix64()", mixed_zero == 0, "0 stays 0");
+}
+
+/** {@inheritdoc} */
+int run_bit_unit_tests(void) {
+  int failure_count = check_left_turns();
+  failure_count += check_right_turns();
+  failure_count += check_mixed_words();
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+}

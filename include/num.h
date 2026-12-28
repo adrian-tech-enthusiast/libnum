@@ -1,0 +1,782 @@
+/**
+ * @file num.h
+ * @brief Small questions about numbers, and short steps with arrays of them.
+ *
+ * It has five parts:
+ * 1. One number: is it finite, is it a probability, does it stand between two others?
+ * 2. Whole numbers: does one stand between two others, which of two sizes is smaller?
+ * 3. The bits of a word: turn them, mix them.
+ * 4. Questions to an array: is every value finite, where is the largest one, what is the sum?
+ * 5. Steps with arrays: fill, copy, add, scale.
+ *
+ * Every function is static inline: they are small and called often, so the compiler can place
+ * their code where they are called.
+ *
+ * A function is for double. Where a caller has the other types, it also comes for float with
+ * the suffix f, and for long double with the suffix l. So no number is converted before a
+ * question: a long double just above 1 is 1 as a double, and would be a probability then.
+ *
+ * A question gives 1 for yes and 0 for no. A NaN is never finite, a probability, or between
+ * two numbers.
+ *
+ * What a function reads comes first, then the place for its results, and the count is the
+ * last one. An array may be NULL when its count is 0. Otherwise it must hold as many values as
+ * the count says: a function can't find that out, and it refuses nothing.
+ *
+ * The place for the results may be an array that is read, itself: then each value is
+ * replaced. It must not begin inside of one.
+ *
+ * Each step rounds on its own, from the first value to the last one. So a result has the same
+ * bits as a loop that was written out. A product that is added is two steps, and a compiler may
+ * join them: with -ffp-contract=off it doesn't, and what the caller is compiled with decides.
+ */
+
+#ifndef NUM_H
+#define NUM_H
+
+#include <float.h>
+#include <limits.h>
+#include <math.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+/**
+ * What libnum assumes about the machine and the compiler. One that has it otherwise stops
+ * here with the message.
+ */
+_Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libnum needs the usual double of 64 bits (IEEE 754): its results would be rounded in another way");
+#if defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__ > 0
+#error "libnum can't be used with -ffast-math or -ffinite-math-only: the compiler then takes every number for finite, and answers without a look at it"
+#endif
+
+/**
+ * Tell whether a number is finite and above 0: a learning rate, a divisor.
+ *
+ * The question `value > 0.0` alone lets infinity through.
+ *
+ * @param double value
+ *   The number.
+ *
+ * @return int
+ *   1 when it is; otherwise 0, also for NaN.
+ */
+static inline int num_is_finite_positive(double value) {
+  return isfinite(value) && value > 0.0;
+}
+
+/**
+ * Tell whether a number is finite, and 0 or above: a weight, a tolerance.
+ *
+ * The question `value < 0.0` for a wrong number lets NaN and infinity through.
+ *
+ * @param double value
+ *   The number.
+ *
+ * @return int
+ *   1 when it is, also for -0.0; otherwise 0, also for NaN.
+ */
+static inline int num_is_finite_non_negative(double value) {
+  return isfinite(value) && value >= 0.0;
+}
+
+/**
+ * Tell whether a number is a probability: from 0 to 1, and both of them are.
+ *
+ * @param double value
+ *   The number.
+ *
+ * @return int
+ *   1 when it is, also for -0.0; otherwise 0, also for NaN.
+ */
+static inline int num_is_probability(double value) {
+  return value >= 0.0 && value <= 1.0;
+}
+
+/**
+ * Tell whether a float is a probability: from 0 to 1, and both of them are.
+ *
+ * @param float value
+ *   The number.
+ *
+ * @return int
+ *   1 when it is, also for -0.0; otherwise 0, also for NaN.
+ */
+static inline int num_is_probabilityf(float value) {
+  return value >= 0.0F && value <= 1.0F;
+}
+
+/**
+ * Tell whether a long double is a probability: from 0 to 1, and both of them are.
+ *
+ * @param long double value
+ *   The number.
+ *
+ * @return int
+ *   1 when it is, also for -0.0; otherwise 0, also for NaN.
+ */
+static inline int num_is_probabilityl(long double value) {
+  return value >= 0.0L && value <= 1.0L;
+}
+
+/**
+ * Tell whether a number is a probability below 1: from 0 up to 1, without 1.
+ *
+ * A generator of random numbers gives such numbers. A dropout rate is one too: at 1, nothing
+ * would be left.
+ *
+ * @param double value
+ *   The number.
+ *
+ * @return int
+ *   1 when it is, also for -0.0; otherwise 0, also for NaN.
+ */
+static inline int num_is_probability_below_one(double value) {
+  return value >= 0.0 && value < 1.0;
+}
+
+/**
+ * Tell whether a number stands between two others, or is one of them.
+ *
+ * An int has num_is_int_between(), which needs no conversion. A size has
+ * num_is_size_between(): from 2^53 on, a double doesn't hold each of them.
+ *
+ * @param double value
+ *   The number.
+ * @param double smallest
+ *   The smallest number that is allowed.
+ * @param double largest
+ *   The largest one.
+ *
+ * @return int
+ *   1 when it does; otherwise 0, also when one of the three is NaN.
+ */
+static inline int num_is_between(double value, double smallest, double largest) {
+  return value >= smallest && value <= largest;
+}
+
+/**
+ * Cut a number to two bounds: one below the smallest gives the smallest, and one above the
+ * largest gives the largest.
+ *
+ * @param double value
+ *   The number.
+ * @param double smallest
+ *   The smallest number that is allowed. It isn't above the largest one.
+ * @param double largest
+ *   The largest one.
+ *
+ * @return double
+ *   The number, cut; NaN stays NaN.
+ */
+static inline double num_clamp(double value, double smallest, double largest) {
+  double raised = (value < smallest) ? smallest : value;
+  return (raised > largest) ? largest : raised;
+}
+
+/**
+ * Give the difference of two numbers as a share of the expected one.
+ *
+ * Formula: |value - expected| / |expected|
+ *
+ * It is also infinity when a step of the formula is too large for a double: for 1e308 beside
+ * -1e308, where 2 would be right. So a question like `share <= 0.01` is still answered right.
+ *
+ * @param double value
+ *   The number.
+ * @param double expected
+ *   What it should be.
+ *
+ * @return double
+ *   The share; 0.0 for two equal numbers, also when both are 0; infinity when only the
+ *   expected one is 0; NaN when one of them is NaN or the expected one is infinite.
+ */
+static inline double num_relative_difference(double value, double expected) {
+  double distance = fabs(value - expected);
+  return (distance > 0.0) ? distance / fabs(expected) : distance;
+}
+
+/**
+ * Tell whether an int stands between two others, or is one of them.
+ *
+ * @param int value
+ *   The int.
+ * @param int smallest
+ *   The smallest int that is allowed.
+ * @param int largest
+ *   The largest one.
+ *
+ * @return int
+ *   1 when it does; otherwise 0.
+ */
+static inline int num_is_int_between(int value, int smallest, int largest) {
+  return value >= smallest && value <= largest;
+}
+
+/**
+ * Give the smaller one of two sizes.
+ *
+ * @param size_t first
+ *   The one size.
+ * @param size_t second
+ *   The other one.
+ *
+ * @return size_t
+ *   The smaller one; either of them when they are equal.
+ */
+static inline size_t num_smaller_size(size_t first, size_t second) {
+  return (first < second) ? first : second;
+}
+
+/**
+ * Give the larger one of two sizes.
+ *
+ * @param size_t first
+ *   The one size.
+ * @param size_t second
+ *   The other one.
+ *
+ * @return size_t
+ *   The larger one; either of them when they are equal.
+ */
+static inline size_t num_larger_size(size_t first, size_t second) {
+  return (first > second) ? first : second;
+}
+
+/**
+ * Tell whether a size stands between two others, or is one of them.
+ *
+ * @param size_t size
+ *   The size.
+ * @param size_t smallest
+ *   The smallest size that is allowed.
+ * @param size_t largest
+ *   The largest one.
+ *
+ * @return int
+ *   1 when it does; otherwise 0.
+ */
+static inline int num_is_size_between(size_t size, size_t smallest, size_t largest) {
+  return size >= smallest && size <= largest;
+}
+
+/**
+ * Tell whether an int can hold a size, before it is converted to one.
+ *
+ * @param size_t size
+ *   The size.
+ *
+ * @return int
+ *   1 when it can; otherwise 0.
+ */
+static inline int num_fits_int(size_t size) {
+  return size <= (size_t)INT_MAX;
+}
+
+/**
+ * Find the greatest common divisor of two sizes, with the algorithm of Euclid.
+ *
+ * @param size_t first
+ *   The one size.
+ * @param size_t second
+ *   The other one.
+ *
+ * @return size_t
+ *   The largest number that divides both; the other one when one of them is 0; 0 when both are.
+ */
+static inline size_t num_greatest_common_divisor(size_t first, size_t second) {
+  size_t divisor = first;
+  size_t rest = second;
+  while (rest != 0) {
+    size_t next_rest = divisor % rest;
+    divisor = rest;
+    rest = next_rest;
+  }
+  return divisor;
+}
+
+/**
+ * Turn the bits of a word of 64 bits to the left. What leaves it at the top comes in at the
+ * bottom.
+ *
+ * @param uint64_t word
+ *   The word.
+ * @param unsigned bit_count
+ *   By how many places. A whole turn of 64 changes nothing.
+ *
+ * @return uint64_t
+ *   The turned word.
+ */
+static inline uint64_t num_rotate_left64(uint64_t word, unsigned bit_count) {
+  unsigned left_count = bit_count % 64;
+  unsigned right_count = (64 - left_count) % 64;  // A shift by all 64 places isn't defined in C.
+  return (word << left_count) | (word >> right_count);
+}
+
+/**
+ * Turn the bits of a word of 32 bits to the right. What leaves it at the bottom comes in at
+ * the top.
+ *
+ * @param uint32_t word
+ *   The word.
+ * @param unsigned bit_count
+ *   By how many places. A whole turn of 32 changes nothing.
+ *
+ * @return uint32_t
+ *   The turned word.
+ */
+static inline uint32_t num_rotate_right32(uint32_t word, unsigned bit_count) {
+  unsigned right_count = bit_count % 32;
+  unsigned left_count = (32 - right_count) % 32;  // A shift by all 32 places isn't defined in C.
+  return (word >> right_count) | (word << left_count);
+}
+
+/**
+ * Mix the bits of a word of 64 bits, so that two words with one different bit give words with
+ * about half of their bits different. Two different words never give the same one.
+ *
+ * It is the last step of the SplitMix64 generator. It isn't a hash that keeps a secret.
+ *
+ * @see https://prng.di.unimi.it/splitmix.c
+ *   Sebastiano Vigna, SplitMix64 (2015): next() after the first line, with these shifts and
+ *   factors.
+ * @see https://doi.org/10.1145/2714064.2660195
+ *   Guy L. Steele Jr., Doug Lea and Christine H. Flood, Fast Splittable Pseudorandom Number
+ *   Generators (2014): mix64variant13() in figure 16, the same function.
+ *
+ * @param uint64_t word
+ *   The word.
+ *
+ * @return uint64_t
+ *   The mixed word; 0 for 0.
+ */
+static inline uint64_t num_mix64(uint64_t word) {
+  uint64_t mixed = word;
+  mixed = (mixed ^ (mixed >> 30)) * UINT64_C(0xBF58476D1CE4E5B9);
+  mixed = (mixed ^ (mixed >> 27)) * UINT64_C(0x94D049BB133111EB);
+  return mixed ^ (mixed >> 31);
+}
+
+/**
+ * Tell whether every value of an array is finite. It stops at the first one that isn't.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   1 when all are, also when there are none; otherwise 0.
+ */
+static inline int num_are_finite(const double *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (!isfinite(values[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tell whether every value of an array is at most a limit in size. It stops at the first one
+ * that isn't.
+ *
+ * Formula: |values[i]| <= limit
+ *
+ * @param const double *values
+ *   The values.
+ * @param double limit
+ *   The largest size that is allowed.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   1 when all are, also when there are none; otherwise 0, also when one is NaN.
+ */
+static inline int num_are_within(const double *values, double limit, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (!(fabs(values[i]) <= limit)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tell whether every value of an array is a probability. It stops at the first one that isn't.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   1 when all are, also when there are none; otherwise 0.
+ */
+static inline int num_are_probabilities(const double *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (!num_is_probability(values[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tell whether every value of an array of floats is a probability. It stops
+ * at the first one that isn't.
+ *
+ * @param const float *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   1 when all are, also when there are none; otherwise 0.
+ */
+static inline int num_are_probabilitiesf(const float *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (!num_is_probabilityf(values[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tell whether every value of an array of long doubles is a probability. It stops
+ * at the first one that isn't.
+ *
+ * @param const long double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   1 when all are, also when there are none; otherwise 0.
+ */
+static inline int num_are_probabilitiesl(const long double *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (!num_is_probabilityl(values[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tell whether an array holds a NaN. It stops at the first one.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   1 when it does; otherwise 0, also when it has no values.
+ */
+static inline int num_holds_nan(const double *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (isnan(values[i])) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Tell whether an array of sizes holds one of them. It stops at the first place.
+ *
+ * @param size_t size
+ *   The size to look for.
+ * @param const size_t *sizes
+ *   The array.
+ * @param size_t count
+ *   How many sizes it has.
+ *
+ * @return int
+ *   1 when it does; otherwise 0, also when it has none.
+ */
+static inline int num_holds_size(size_t size, const size_t *sizes, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (sizes[i] == size) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Find the largest value of an array.
+ *
+ * A NaN is never the largest one, whatever place it has. Infinity can be.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return size_t
+ *   The place of the largest value, counted from 0; the first one of several equal values;
+ *   `count` when there is none, because the array is empty or has only NaN.
+ */
+static inline size_t num_find_largest(const double *values, size_t count) {
+  size_t largest = 0;
+  while (largest < count && isnan(values[largest])) {
+    largest++;
+  }
+  // A NaN behind this place is never larger than another number.
+  for (size_t i = largest + 1; i < count; i++) {
+    if (values[i] > values[largest]) {
+      largest = i;
+    }
+  }
+  return largest;
+}
+
+/**
+ * Add up the values of an array, from the first one to the last one.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return double
+ *   The sum; 0 when there are none.
+ */
+static inline double num_sum(const double *values, size_t count) {
+  double sum = 0.0;
+  for (size_t i = 0; i < count; i++) {
+    sum = sum + values[i];
+  }
+  return sum;
+}
+
+/**
+ * Add up the values of an array of floats, from the first one to the last one.
+ *
+ * The sum is a double, because a float would lose too much of it for many values.
+ *
+ * @param const float *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return double
+ *   The sum; 0 when there are none.
+ */
+static inline double num_sumf(const float *values, size_t count) {
+  double sum = 0.0;
+  for (size_t i = 0; i < count; i++) {
+    sum = sum + (double)values[i];
+  }
+  return sum;
+}
+
+/**
+ * Add up the values of an array of long doubles, from the first one to the last one.
+ *
+ * @param const long double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return long double
+ *   The sum; 0 when there are none.
+ */
+static inline long double num_suml(const long double *values, size_t count) {
+  long double sum = 0.0L;
+  for (size_t i = 0; i < count; i++) {
+    sum = sum + values[i];
+  }
+  return sum;
+}
+
+/**
+ * Add up the products of two arrays, value by value, from a start value on.
+ *
+ * With a start of 0.0 it is the dot product. A sum that has a bias begins with it: added at the
+ * end, it would give other last bits.
+ *
+ * Formula: start + first[0] * second[0] + first[1] * second[1] + ...
+ *
+ * @param double start
+ *   What the sum begins with.
+ * @param const double *first
+ *   The values of the one array.
+ * @param const double *second
+ *   Those of the other one.
+ * @param size_t count
+ *   How many values each array has.
+ *
+ * @return double
+ *   The sum; the start value when there are no values.
+ */
+static inline double num_sum_products(double start, const double *first, const double *second, size_t count) {
+  double sum = start;
+  for (size_t i = 0; i < count; i++) {
+    double product = first[i] * second[i];
+    sum = sum + product;
+  }
+  return sum;
+}
+
+/**
+ * Set every value of an array to one number.
+ *
+ * @param double value
+ *   The number.
+ * @param double *values
+ *   The array.
+ * @param size_t count
+ *   How many values it has.
+ */
+static inline void num_fill(double value, double *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    values[i] = value;
+  }
+}
+
+/**
+ * Copy an array into another one, bit for bit.
+ *
+ * The two may share any part of their values: the copies are always what the source was.
+ *
+ * @param const double *source
+ *   The values.
+ * @param double *copies
+ *   The place for the copies.
+ * @param size_t count
+ *   How many there are.
+ */
+static inline void num_copy(const double *source, double *copies, size_t count) {
+  // C doesn't allow NULL for memmove(), also when there is nothing to copy.
+  if (count > 0) {
+    memmove(copies, source, count * sizeof(double));
+  }
+}
+
+/**
+ * Add two arrays, value by value.
+ *
+ * Formula: sums[i] = first[i] + second[i]
+ *
+ * @param const double *first
+ *   The values of the one array.
+ * @param const double *second
+ *   Those of the other one.
+ * @param double *sums
+ *   The place for the sums.
+ * @param size_t count
+ *   How many values each array has.
+ */
+static inline void num_add(const double *first, const double *second, double *sums, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    sums[i] = first[i] + second[i];
+  }
+}
+
+/**
+ * Subtract the second array from the first one, value by value.
+ *
+ * Formula: differences[i] = first[i] - second[i]
+ *
+ * @param const double *first
+ *   The values of the one array.
+ * @param const double *second
+ *   Those of the other one.
+ * @param double *differences
+ *   The place for the differences.
+ * @param size_t count
+ *   How many values each array has.
+ */
+static inline void num_subtract(const double *first, const double *second, double *differences, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    differences[i] = first[i] - second[i];
+  }
+}
+
+/**
+ * Multiply two arrays, value by value.
+ *
+ * Formula: products[i] = first[i] * second[i]
+ *
+ * @param const double *first
+ *   The values of the one array.
+ * @param const double *second
+ *   Those of the other one.
+ * @param double *products
+ *   The place for the products.
+ * @param size_t count
+ *   How many values each array has.
+ */
+static inline void num_multiply(const double *first, const double *second, double *products, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    products[i] = first[i] * second[i];
+  }
+}
+
+/**
+ * Multiply every value of an array by one factor.
+ *
+ * Formula: products[i] = factor * values[i]
+ *
+ * @param double factor
+ *   The factor.
+ * @param const double *values
+ *   The values.
+ * @param double *products
+ *   The place for the products.
+ * @param size_t count
+ *   How many values each array has.
+ */
+static inline void num_scale(double factor, const double *values, double *products, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    products[i] = factor * values[i];
+  }
+}
+
+/**
+ * Divide every value of an array by one divisor. It isn't the same as num_scale() with
+ * 1 / divisor, which rounds twice.
+ *
+ * Formula: quotients[i] = values[i] / divisor
+ *
+ * @param double divisor
+ *   The divisor.
+ * @param const double *values
+ *   The values.
+ * @param double *quotients
+ *   The place for the quotients.
+ * @param size_t count
+ *   How many values each array has.
+ */
+static inline void num_divide(double divisor, const double *values, double *quotients, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    quotients[i] = values[i] / divisor;
+  }
+}
+
+/**
+ * Add a multiple of an array to another one.
+ *
+ * Formula: sums[i] = sums[i] + factor * values[i]
+ *
+ * @param double factor
+ *   The factor.
+ * @param const double *values
+ *   The values.
+ * @param double *sums
+ *   What the products are added to.
+ * @param size_t count
+ *   How many values each array has.
+ */
+static inline void num_add_multiple(double factor, const double *values, double *sums, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    double product = factor * values[i];
+    sums[i] = sums[i] + product;
+  }
+}
+
+#endif // NUM_H

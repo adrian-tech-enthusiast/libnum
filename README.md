@@ -1,2 +1,191 @@
 # libnum
-A header-only C library with small questions about numbers: is it finite, is it a probability, which one is smaller, and short steps with arrays.
+
+| **Language** | **Coverage** |
+|---|---|
+| ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libnum/actions/workflows/unit-tests.yml) |
+
+A C library with small questions about numbers, and short steps with arrays of them. Is this number
+finite? Is it a probability? Which size is the larger one? Where is the largest value? The library
+is one header, so the compiler can place each function's code where it is called.
+
+## Features
+
+- **Questions that know NaN and infinity:** `value > 0.0` lets infinity through, and `value < 0.0`
+  as the question for a wrong number lets NaN through. `num_is_finite_positive()` and
+  `num_is_finite_non_negative()` let neither of them through.
+- **Steps with the bits of a plain loop:** each one goes from the first value to the last one, and
+  rounds after each operation. So a loop that was written out can be replaced, and no result
+  changes.
+- **Results in the place of an input:** `num_add(sums, values, sums, count)` adds to `sums`.
+- **Nothing to link but the math library:** no library file, no global state, no allocation.
+
+**What belongs here:** a question about plain numbers, or a step with a plain array of them, that
+any program could need. **What doesn't:** anything with a structure of its own, memory, random
+numbers, text, statistics, or a formula with a name.
+
+## Standards and papers
+
+| Source | What the library takes from it | Where |
+|---|---|---|
+| Sebastiano Vigna, [SplitMix64](https://prng.di.unimi.it/splitmix.c), his code (2015) | the shifts and the factors that mix a word | `num_mix64()` |
+| Guy L. Steele Jr., Doug Lea and Christine H. Flood, [Fast Splittable Pseudorandom Number Generators](https://doi.org/10.1145/2714064.2660195) (OOPSLA, 2014), figure 16 | the same function, which is `mix64variant13()` there | `num_mix64()` |
+
+What is different: `num_mix64()` only mixes. The generator of both sources also adds a constant to
+its state before each number, and a program does that itself.
+
+## Requirements
+
+You need a C11 compiler, such as `gcc` or `clang`, and the math library that comes with it. The
+header stops the compiler with a message in two cases:
+
+- **`-ffast-math` or `-ffinite-math-only`:** the compiler then takes every number for finite, and
+  answers the questions without a look at it.
+- **A `double` that isn't the usual one of 64 bits.**
+
+Compile with `-ffp-contract=off` when a result has to have the same bits on each machine. Without
+it, gcc may join a product and the sum behind it into one step, which rounds once and not twice.
+
+## Installation
+
+The library is one header, `num.h`: each function is `static inline`, so there is no library file.
+The newest version is on the [releases
+page](https://github.com/adrian-tech-enthusiast/libnum/releases). These commands install version
+1.0.0:
+
+```bash
+VERSION=v1.0.0
+sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libnum/$VERSION/include/num.h -o /usr/local/include/num.h
+```
+
+## Usage
+
+This program gets three scores and their weights, and gives the weighted mean and the best score.
+It refuses a score that isn't a number, and weights that add up to nothing.
+
+```c
+#include <num.h>
+#include <stdio.h>
+
+int main(void) {
+  const double scores[] = {7.5, 9.0, 6.0};
+  const double weights[] = {0.5, 0.25, 0.25};
+  size_t count = sizeof(scores) / sizeof(scores[0]);
+  double weight_sum = num_sum(weights, count);
+  if (!num_are_finite(scores, count) || !num_is_finite_positive(weight_sum)) {
+    return 1;
+  }
+  double weighted_sum = num_sum_products(0.0, weights, scores, count);
+  size_t best = num_find_largest(scores, count);
+  printf("mean: %.3f\n", weighted_sum / weight_sum);
+  printf("best: score %zu\n", best + 1);
+  return 0;
+}
+```
+
+It prints:
+
+```text
+mean: 7.500
+best: score 2
+```
+
+Save it as `my_program.c`, and compile it:
+
+```bash
+gcc -o my_program my_program.c -lm
+```
+
+## API
+
+Each function is described in [`include/num.h`](include/num.h). A question gives 1 for yes and 0
+for no, and the answer for NaN is no.
+
+**One number:**
+
+| Function | What it does |
+|---|---|
+| `int num_is_finite_positive(double value)` | finite, and above 0? |
+| `int num_is_finite_non_negative(double value)` | finite, and 0 or above? |
+| `int num_is_probability(double value)`, `num_is_probabilityf()`, `num_is_probabilityl()` | from 0 to 1? |
+| `int num_is_probability_below_one(double value)` | from 0 up to 1, without 1? |
+| `int num_is_between(double value, double smallest, double largest)` | between two others, or one of them? |
+| `double num_clamp(double value, double smallest, double largest)` | cuts a number to two bounds |
+| `double num_relative_difference(double value, double expected)` | the difference as a share of the expected number |
+
+**Whole numbers:**
+
+| Function | What it does |
+|---|---|
+| `int num_is_int_between(int value, int smallest, int largest)` | between two others, or one of them? |
+| `int num_is_size_between(size_t size, size_t smallest, size_t largest)` | the same for a size |
+| `size_t num_smaller_size(size_t first, size_t second)`, `num_larger_size()` | the smaller and the larger one of two sizes |
+| `int num_fits_int(size_t size)` | can an `int` hold it? |
+| `size_t num_greatest_common_divisor(size_t first, size_t second)` | the largest number that divides both |
+
+**The bits of a word:**
+
+| Function | What it does |
+|---|---|
+| `uint64_t num_rotate_left64(uint64_t word, unsigned bit_count)`, `uint32_t num_rotate_right32(uint32_t word, unsigned bit_count)` | turn a word: what leaves it at one end comes in at the other one |
+| `uint64_t num_mix64(uint64_t word)` | mixes the bits, so that words that are close to each other give words that aren't |
+
+**Questions to an array.** The count is the last argument of each one:
+
+| Function | What it does |
+|---|---|
+| `int num_are_finite(const double *values, size_t count)` | is every value finite? |
+| `int num_are_within(const double *values, double limit, size_t count)` | is every value at most the limit in size? |
+| `int num_are_probabilities(const double *values, size_t count)`, `num_are_probabilitiesf()`, `num_are_probabilitiesl()` | is every value from 0 to 1? |
+| `int num_holds_nan(const double *values, size_t count)` | is one of them NaN? |
+| `int num_holds_size(size_t size, const size_t *sizes, size_t count)` | is this size one of them? |
+| `size_t num_find_largest(const double *values, size_t count)` | the place of the largest value; `count` when there is none |
+| `double num_sum(const double *values, size_t count)`, `num_sumf()`, `num_suml()` | the sum; the one of floats is a `double` |
+| `double num_sum_products(double start, const double *first, const double *second, size_t count)` | the start value and the products of two arrays, added up |
+
+**Steps with arrays.** What is read comes first, then the place for the results, and the count is
+the last argument:
+
+| Function | What it does with each value |
+|---|---|
+| `void num_fill(double value, double *values, size_t count)` | sets it to one number |
+| `void num_copy(const double *source, double *copies, size_t count)` | copies it, also when the arrays share a part |
+| `void num_add(const double *first, const double *second, double *sums, size_t count)` | first + second |
+| `void num_subtract(const double *first, const double *second, double *differences, size_t count)` | first - second |
+| `void num_multiply(const double *first, const double *second, double *products, size_t count)` | first * second |
+| `void num_scale(double factor, const double *values, double *products, size_t count)` | factor * value |
+| `void num_divide(double divisor, const double *values, double *quotients, size_t count)` | value / divisor |
+| `void num_add_multiple(double factor, const double *values, double *sums, size_t count)` | sum + factor * value |
+
+**What a caller has to know:**
+
+- **No array is refused.** A function can't find out how long an array is, so the count has to be
+  right. NULL is allowed only when the count is 0.
+- **The results may stand in the place of an input, but not begin inside of one.** Only
+  `num_copy()` allows that too.
+
+## How it is built
+
+The library is one header, so a program installs it by copying one file. It has five parts, in the
+order of the tables above. Each function stands alone, but for `num_are_probabilities()` and its two
+other forms: they ask the question of the first part for each value of an array.
+
+A function comes for `double`. It has a second and a third form, with the suffixes `f` and `l`,
+only where a program needs them. Their code is the same, so a change in one belongs into the others
+too.
+
+## Contributing
+
+Bug reports and pull requests are welcome.
+
+1. Fork the repository, and create a branch for your change.
+2. Make the change with a test for it, and run `.github/build.sh`, which builds the library and
+   runs the tests.
+3. Open a pull request that says what you changed and why.
+
+## License
+
+This library is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+
+## Contact
+
+Mr. Adrián Morelos, <adrian.tech.enthusiast@gmail.com>
