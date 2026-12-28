@@ -78,6 +78,13 @@ struct array_case {
   int are_finite;
 
   /**
+   * Whether all are finite, and 0 or above.
+   *
+   * @var int are_non_negative.
+   */
+  int are_non_negative;
+
+  /**
    * Whether all are at most SIZE_LIMIT in size.
    *
    * @var int are_within.
@@ -110,23 +117,24 @@ struct array_case {
  * The arrays.
  */
 static const struct array_case array_cases[] = {
-  {"no value", {NAN, INFINITY, 9.0, 9.0}, 0, 1, 1, 1, 0, 0},
-  {"one probability", {0.5, NAN, INFINITY, 9.0}, 1, 1, 1, 1, 0, 0},
-  {"three probabilities, the largest one last", {0.0, 0.5, 1.0, NAN}, 3, 1, 1, 1, 0, 2},
-  {"the largest one first", {1.0, 0.25, 0.5, INFINITY}, 3, 1, 1, 1, 0, 0},
-  {"the largest one twice", {0.25, 0.75, 0.75, NAN}, 3, 1, 1, 1, 0, 1},
-  {"the last one above 1", {0.0, 1.0, 1.0 + DBL_EPSILON, NAN}, 3, 1, 1, 0, 0, 2},
-  {"the first one below 0", {-DBL_TRUE_MIN, 0.0, 1.0, NAN}, 3, 1, 1, 0, 0, 2},
-  {"numbers at the limit of the size", {-2.0, 2.0, 0.0, NAN}, 3, 1, 1, 0, 0, 1},
-  {"the last one above the limit", {-2.0, 0.0, 2.0 + (2.0 * DBL_EPSILON), NAN}, 3, 1, 0, 0, 0, 2},
-  {"the first one below the limit", {-2.0 - (2.0 * DBL_EPSILON), -1.0, -2.0, NAN}, 3, 1, 0, 0, 0, 1},
-  {"+infinity last", {1.0, 0.0, INFINITY, NAN}, 3, 0, 0, 0, 0, 2},
-  {"-infinity first", {-INFINITY, 0.0, 1.0, NAN}, 3, 0, 0, 0, 0, 2},
-  {"nothing but -infinity", {-INFINITY, -INFINITY, -INFINITY, 9.0}, 3, 0, 0, 0, 0, 0},
-  {"NaN first", {NAN, 0.25, 0.5, 9.0}, 3, 0, 0, 0, 1, 2},
-  {"NaN in the middle", {0.5, NAN, 0.25, 9.0}, 3, 0, 0, 0, 1, 0},
-  {"NaN last", {0.25, 0.5, NAN, 9.0}, 3, 0, 0, 0, 1, 1},
-  {"nothing but NaN", {NAN, NAN, NAN, 9.0}, 3, 0, 0, 0, 1, 3},
+  {"no value", {NAN, INFINITY, 9.0, 9.0}, 0, 1, 1, 1, 1, 0, 0},
+  {"one probability", {0.5, NAN, INFINITY, 9.0}, 1, 1, 1, 1, 1, 0, 0},
+  {"three probabilities, the largest one last", {0.0, 0.5, 1.0, NAN}, 3, 1, 1, 1, 1, 0, 2},
+  {"the largest one first", {1.0, 0.25, 0.5, INFINITY}, 3, 1, 1, 1, 1, 0, 0},
+  {"the largest one twice", {0.25, 0.75, 0.75, NAN}, 3, 1, 1, 1, 1, 0, 1},
+  {"the last one above 1", {0.0, 1.0, 1.0 + DBL_EPSILON, NAN}, 3, 1, 1, 1, 0, 0, 2},
+  {"zeros of both signs", {0.0, -0.0, 0.0, NAN}, 3, 1, 1, 1, 1, 0, 0},
+  {"the first one below 0", {-DBL_TRUE_MIN, 0.0, 1.0, NAN}, 3, 1, 0, 1, 0, 0, 2},
+  {"numbers at the limit of the size", {-2.0, 2.0, 0.0, NAN}, 3, 1, 0, 1, 0, 0, 1},
+  {"the last one above the limit", {-2.0, 0.0, 2.0 + (2.0 * DBL_EPSILON), NAN}, 3, 1, 0, 0, 0, 0, 2},
+  {"the first one below the limit", {-2.0 - (2.0 * DBL_EPSILON), -1.0, -2.0, NAN}, 3, 1, 0, 0, 0, 0, 1},
+  {"+infinity last", {1.0, 0.0, INFINITY, NAN}, 3, 0, 0, 0, 0, 0, 2},
+  {"-infinity first", {-INFINITY, 0.0, 1.0, NAN}, 3, 0, 0, 0, 0, 0, 2},
+  {"nothing but -infinity", {-INFINITY, -INFINITY, -INFINITY, 9.0}, 3, 0, 0, 0, 0, 0, 0},
+  {"NaN first", {NAN, 0.25, 0.5, 9.0}, 3, 0, 0, 0, 0, 1, 2},
+  {"NaN in the middle", {0.5, NAN, 0.25, 9.0}, 3, 0, 0, 0, 0, 1, 0},
+  {"NaN last", {0.25, 0.5, NAN, 9.0}, 3, 0, 0, 0, 0, 1, 1},
+  {"nothing but NaN", {NAN, NAN, NAN, 9.0}, 3, 0, 0, 0, 0, 1, 3},
 };
 
 /**
@@ -140,11 +148,13 @@ static int check_arrays(void) {
   for (size_t i = 0; i < sizeof(array_cases) / sizeof(array_cases[0]); i++) {
     const struct array_case *test = &array_cases[i];
     int are_finite = num_are_finite(test->values, test->count);
+    int are_non_negative = num_are_finite_non_negative(test->values, test->count);
     int are_within = num_are_within(test->values, SIZE_LIMIT, test->count);
     int are_probabilities = num_are_probabilities(test->values, test->count);
     int holds_nan = num_holds_nan(test->values, test->count);
     size_t largest = num_find_largest(test->values, test->count);
     failure_count += unit_test_report("num_are_finite()", are_finite == test->are_finite, test->name);
+    failure_count += unit_test_report("num_are_finite_non_negative()", are_non_negative == test->are_non_negative, test->name);
     failure_count += unit_test_report("num_are_within()", are_within == test->are_within, test->name);
     failure_count += unit_test_report("num_are_probabilities()", are_probabilities == test->are_probabilities, test->name);
     failure_count += unit_test_report("num_holds_nan()", holds_nan == test->holds_nan, test->name);
@@ -405,6 +415,7 @@ static int check_means(void) {
  */
 static int check_missing_arrays(void) {
   int are_finite = num_are_finite(NULL, 0);
+  int are_non_negative = num_are_finite_non_negative(NULL, 0);
   int are_within = num_are_within(NULL, SIZE_LIMIT, 0);
   int are_probabilities = num_are_probabilities(NULL, 0);
   int are_probabilitiesf = num_are_probabilitiesf(NULL, 0);
@@ -417,7 +428,7 @@ static int check_missing_arrays(void) {
   long double suml = num_suml(NULL, 0);
   double sum_of_products = num_sum_products(3.0, NULL, NULL, 0);
   double rest = num_subtract_products(3.0, NULL, NULL, 0);
-  int are_right = are_finite != 0 && are_within != 0;
+  int are_right = are_finite != 0 && are_non_negative != 0 && are_within != 0;
   int are_all_probabilities = are_probabilities != 0 && are_probabilitiesf != 0 && are_probabilitiesl != 0;
   int hold_nothing = holds_nan == 0 && holds_size == 0 && largest == 0;
   double mean = num_mean(NULL, 0);
