@@ -351,6 +351,61 @@ static int check_ranges(void) {
 }
 
 /**
+ * A line through two points, and its value at one place.
+ */
+struct line_case {
+
+  /**
+   * What is special about it.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The place.
+   *
+   * @var double place.
+   */
+  double place;
+
+  /**
+   * The place of the first point.
+   *
+   * @var double first_place.
+   */
+  double first_place;
+
+  /**
+   * The value there.
+   *
+   * @var double first_value.
+   */
+  double first_value;
+
+  /**
+   * The place of the second point.
+   *
+   * @var double second_place.
+   */
+  double second_place;
+
+  /**
+   * The value there.
+   *
+   * @var double second_value.
+   */
+  double second_value;
+
+  /**
+   * The value at the place.
+   *
+   * @var double value.
+   */
+  double value;
+};
+
+/**
  * Two numbers, and their difference as a share.
  */
 struct difference_case {
@@ -407,6 +462,30 @@ static const struct difference_case difference_cases[] = {
 };
 
 /**
+ * The lines. The numbers of the cases about the order of the steps were calculated by hand with
+ * each order: only this one gives these last bits.
+ */
+static const struct line_case line_cases[] = {
+  {"halfway", 2.0, 1.0, 10.0, 3.0, 20.0, 15.0},
+  {"a quarter of the way", 1.5, 1.0, 10.0, 3.0, 20.0, 12.5},
+  {"a line that goes down", 1.5, 1.0, 20.0, 3.0, 10.0, 17.5},
+  {"the second point on the left", 1.5, 3.0, 20.0, 1.0, 10.0, 12.5},
+  {"a flat line", 7.25, 1.0, 5.0, 3.0, 5.0, 5.0},
+  {"a place before the first point", 0.0, 1.0, 10.0, 3.0, 20.0, 5.0},
+  {"a place behind the second point", 5.0, 1.0, 10.0, 3.0, 20.0, 30.0},
+  {"the first place gives exactly the first value", 0.1, 0.1, 1.0 / 7.0, 0.3, 0.7, 1.0 / 7.0},
+  {"the second place gives the second value but for its last bit", 1.0, 0.0, 1.0 / 7.0, 1.0, 1.0 / 30.0, 0x1.111111111111p-5},
+  {"the order of the steps, below 1", 0.2, 0.1, 1.0 / 7.0, 0.3, 1.0, 0x1.2492492492494p-1},
+  {"the order of the steps, above 1", 0.5, 0.4, 4.0 / 7.0, 0.7, 7.0 / 3.0, 0x1.28a28a28a28a2p+0},
+  {"two points at the same place, and another place", 2.0, 1.0, 10.0, 1.0, 20.0, INFINITY},
+  {"two points at the same place, and this place", 1.0, 1.0, 10.0, 1.0, 20.0, NAN},
+  {"a place that is NaN", NAN, 1.0, 10.0, 3.0, 20.0, NAN},
+  {"a value that is NaN", 2.0, 1.0, NAN, 3.0, 20.0, NAN},
+  {"a second value that is infinite", 2.0, 1.0, 10.0, 3.0, INFINITY, INFINITY},
+  {"a second place that is infinite", 2.0, 1.0, 10.0, INFINITY, 20.0, 10.0},
+};
+
+/**
  * Compare each two numbers.
  *
  * @return int
@@ -423,6 +502,23 @@ static int check_differences(void) {
   return failure_count;
 }
 
+/**
+ * Check each line at one place.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_lines(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(line_cases) / sizeof(line_cases[0]); i++) {
+    const struct line_case *test = &line_cases[i];
+    double value = num_interpolate(test->place, test->first_place, test->first_value, test->second_place, test->second_value);
+    int is_right = unit_test_is_same_number(value, test->value);
+    failure_count += unit_test_report("num_interpolate()", is_right != 0, test->name);
+  }
+  return failure_count;
+}
+
 /** {@inheritdoc} */
 int run_number_unit_tests(void) {
   int failure_count = check_numbers();
@@ -430,5 +526,6 @@ int run_number_unit_tests(void) {
   failure_count += check_long_double_probabilities();
   failure_count += check_ranges();
   failure_count += check_differences();
+  failure_count += check_lines();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
