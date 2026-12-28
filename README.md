@@ -129,7 +129,8 @@ for no, and the answer for NaN is no.
 | `uint64_t num_rotate_left64(uint64_t word, unsigned bit_count)`, `uint32_t num_rotate_right32(uint32_t word, unsigned bit_count)` | turn a word: what leaves it at one end comes in at the other one |
 | `uint64_t num_mix64(uint64_t word)` | mixes the bits, so that words that are close to each other give words that aren't |
 
-**Questions to an array.** The count is the last argument of each one:
+**Questions to an array.** The count is the last argument, and two arrays with different lengths
+have a count each:
 
 | Function | What it does |
 |---|---|
@@ -171,8 +172,9 @@ the last argument:
 ## How it is built
 
 The library is one header, so a program installs it by copying one file. It has five parts, in the
-order of the tables above. Each function stands alone, but for `num_are_probabilities()` and its two
-other forms: they ask the question of the first part for each value of an array.
+order of the tables above. Most functions stand alone. Three call another one of the header:
+`num_are_probabilities()` asks `num_is_probability()` for each value, `num_mean()` begins with
+`num_sum()`, and `num_have_same_sizes()` compares two answers of `num_count_size()`.
 
 A function comes for `double`. It has a second and a third form, with the suffixes `f` and `l`,
 only where a program needs them. Their code is the same, so a change in one belongs into the others
