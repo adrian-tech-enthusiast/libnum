@@ -19,9 +19,10 @@
  * A question gives 1 for yes and 0 for no. A NaN is never finite, a probability, or between
  * two numbers.
  *
- * What a function reads comes first, then the place for its results, and the count is the
- * last one. An array may be NULL when its count is 0. Otherwise it must hold as many values as
- * the count says: a function can't find that out, and it refuses nothing.
+ * What a function reads comes first, then the place for its results, and the count is the last
+ * one. Two arrays with different lengths have a count each. An array may be NULL when its
+ * count is 0. Otherwise it must hold as many values as the count says: a function can't find
+ * that out, and it refuses nothing.
  *
  * The place for the results may be an array that is read, itself: then each value is
  * replaced. It must not begin inside of one.
@@ -188,8 +189,9 @@ static inline double num_clamp(double value, double smallest, double largest) {
  *   What it should be.
  *
  * @return double
- *   The share; 0.0 for two equal numbers, also when both are 0; infinity when only the
- *   expected one is 0; NaN when one of them is NaN or the expected one is infinite.
+ *   The share; 0.0 for two equal finite numbers, also when both are 0; infinity when only the
+ *   expected one is 0, or only the value is infinite; NaN when one of them is NaN or the
+ *   expected one is infinite.
  */
 static inline double num_relative_difference(double value, double expected) {
   double distance = fabs(value - expected);
@@ -217,9 +219,9 @@ static inline int num_is_int_between(int value, int smallest, int largest) {
  * Give the smaller one of two sizes.
  *
  * @param size_t first
- *   The one size.
+ *   The first size.
  * @param size_t second
- *   The other one.
+ *   The second size.
  *
  * @return size_t
  *   The smaller one; either of them when they are equal.
@@ -232,9 +234,9 @@ static inline size_t num_smaller_size(size_t first, size_t second) {
  * Give the larger one of two sizes.
  *
  * @param size_t first
- *   The one size.
+ *   The first size.
  * @param size_t second
- *   The other one.
+ *   The second size.
  *
  * @return size_t
  *   The larger one; either of them when they are equal.
@@ -277,9 +279,9 @@ static inline int num_fits_int(size_t size) {
  * Find the greatest common divisor of two sizes, with the algorithm of Euclid.
  *
  * @param size_t first
- *   The one size.
+ *   The first size.
  * @param size_t second
- *   The other one.
+ *   The second size.
  *
  * @return size_t
  *   The largest number that divides both; the other one when one of them is 0; 0 when both are.
@@ -697,9 +699,9 @@ static inline long double num_suml(const long double *values, size_t count) {
  * @param double start
  *   What the sum begins with.
  * @param const double *first
- *   The values of the one array.
+ *   The values of the first array.
  * @param const double *second
- *   Those of the other one.
+ *   The values of the second array.
  * @param size_t count
  *   How many values each array has.
  *
@@ -726,9 +728,9 @@ static inline double num_sum_products(double start, const double *first, const d
  * @param double start
  *   What the products are taken away from.
  * @param const double *first
- *   The values of the one array.
+ *   The values of the first array.
  * @param const double *second
- *   Those of the other one.
+ *   The values of the second array.
  * @param size_t count
  *   How many values each array has.
  *
@@ -785,9 +787,9 @@ static inline void num_copy(const double *source, double *copies, size_t count) 
  * Formula: sums[i] = first[i] + second[i]
  *
  * @param const double *first
- *   The values of the one array.
+ *   The values of the first array.
  * @param const double *second
- *   Those of the other one.
+ *   The values of the second array.
  * @param double *sums
  *   The place for the sums.
  * @param size_t count
@@ -805,9 +807,9 @@ static inline void num_add(const double *first, const double *second, double *su
  * Formula: differences[i] = first[i] - second[i]
  *
  * @param const double *first
- *   The values of the one array.
+ *   The values of the first array.
  * @param const double *second
- *   Those of the other one.
+ *   The values of the second array.
  * @param double *differences
  *   The place for the differences.
  * @param size_t count
@@ -825,9 +827,9 @@ static inline void num_subtract(const double *first, const double *second, doubl
  * Formula: products[i] = first[i] * second[i]
  *
  * @param const double *first
- *   The values of the one array.
+ *   The values of the first array.
  * @param const double *second
- *   Those of the other one.
+ *   The values of the second array.
  * @param double *products
  *   The place for the products.
  * @param size_t count
