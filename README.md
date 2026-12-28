@@ -21,7 +21,7 @@ is one header, so the compiler can place each function's code where it is called
 
 **What belongs here:** a question about plain numbers, or a step with a plain array of them, that
 any program could need. **What doesn't:** anything with a structure of its own, memory, random
-numbers, text, statistics, or a formula with a name.
+numbers, text, statistics beyond a mean, or a formula with a name.
 
 ## Standards and papers
 
@@ -140,7 +140,9 @@ for no, and the answer for NaN is no.
 | `int num_holds_size(size_t size, const size_t *sizes, size_t count)` | is this size one of them? |
 | `size_t num_find_largest(const double *values, size_t count)` | the place of the largest value; `count` when there is none |
 | `double num_sum(const double *values, size_t count)`, `num_sumf()`, `num_suml()` | the sum; the one of floats is a `double` |
+| `double num_mean(const double *values, size_t count)` | the sum, divided by how many values there are; NaN without a value |
 | `double num_sum_products(double start, const double *first, const double *second, size_t count)` | the start value and the products of two arrays, added up |
+| `double num_subtract_products(double start, const double *first, const double *second, size_t count)` | the start value less the products of two arrays, one after the other |
 
 **Steps with arrays.** What is read comes first, then the place for the results, and the count is
 the last argument:

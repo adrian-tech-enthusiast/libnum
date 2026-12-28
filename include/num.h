@@ -554,6 +554,23 @@ static inline double num_sum(const double *values, size_t count) {
 }
 
 /**
+ * Give the mean of the values of an array: their sum, as num_sum() gives it, divided by how many
+ * there are.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return double
+ *   The mean; NaN when there are no values. It is infinite when the sum is too large for a double.
+ */
+static inline double num_mean(const double *values, size_t count) {
+  double sum = num_sum(values, count);
+  return sum / (double)count;
+}
+
+/**
  * Add up the values of an array of floats, from the first one to the last one.
  *
  * The sum is a double, because a float would lose too much of it for many values.
@@ -620,6 +637,35 @@ static inline double num_sum_products(double start, const double *first, const d
     sum = sum + product;
   }
   return sum;
+}
+
+/**
+ * Take the products of two arrays away from a start value, one after the other.
+ *
+ * It isn't the start value less num_sum_products(): that is rounded in another order, and gives
+ * other last bits.
+ *
+ * Formula: start - first[0] * second[0] - first[1] * second[1] - ...
+ *
+ * @param double start
+ *   What the products are taken away from.
+ * @param const double *first
+ *   The values of the one array.
+ * @param const double *second
+ *   Those of the other one.
+ * @param size_t count
+ *   How many values each array has.
+ *
+ * @return double
+ *   What is left; the start value when there are no values.
+ */
+static inline double num_subtract_products(double start, const double *first, const double *second, size_t count) {
+  double rest = start;
+  for (size_t i = 0; i < count; i++) {
+    double product = first[i] * second[i];
+    rest = rest - product;
+  }
+  return rest;
 }
 
 /**
