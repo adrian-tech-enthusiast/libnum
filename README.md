@@ -19,9 +19,10 @@ is one header, so the compiler can place each function's code where it is called
 - **Results in the place of an input:** `num_add(sums, values, sums, count)` adds to `sums`.
 - **Nothing to link but the math library:** no library file, no global state, no allocation.
 
-**What belongs here:** a question about plain numbers, or a step with a plain array of them, that
-any program could need. **What doesn't:** anything with a structure of its own, memory, random
-numbers, text, statistics beyond a mean, or a formula with a name.
+**What belongs here:** a question about plain numbers, a short calculation with a few of them, or a
+step with a plain array of them, that any program could need. **What doesn't:** anything that keeps
+something between two calls, memory, random numbers, text, statistics beyond a mean, or the methods
+of one field, such as a statistical test.
 
 ## Standards and papers
 
@@ -111,6 +112,7 @@ for no, and the answer for NaN is no.
 | `int num_is_between(double value, double smallest, double largest)` | between two others, or one of them? |
 | `double num_clamp(double value, double smallest, double largest)` | cuts a number to two bounds |
 | `double num_relative_difference(double value, double expected)` | the difference as a share of the expected number |
+| `double num_interpolate(const struct num_point *first, const struct num_point *second, double place)` | the value at a place of the straight line through two points |
 
 **Whole numbers:**
 

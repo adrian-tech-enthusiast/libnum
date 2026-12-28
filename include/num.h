@@ -3,7 +3,8 @@
  * @brief Small questions about numbers, and short steps with arrays of them.
  *
  * It has five parts:
- * 1. One number: is it finite, is it a probability, does it stand between two others?
+ * 1. One number: is it finite, is it a probability, does it stand between two others, and what
+ *    is the value there?
  * 2. Whole numbers: does one stand between two others, which of two sizes is smaller?
  * 3. The bits of a word: turn them, mix them.
  * 4. Questions to an array: is every value finite, where is the largest one, what is the sum?
@@ -196,6 +197,52 @@ static inline double num_clamp(double value, double smallest, double largest) {
 static inline double num_relative_difference(double value, double expected) {
   double distance = fabs(value - expected);
   return (distance > 0.0) ? distance / fabs(expected) : distance;
+}
+
+/**
+ * One point of a line.
+ */
+struct num_point {
+
+  /**
+   * Where the point is.
+   *
+   * @var double place.
+   */
+  double place;
+
+  /**
+   * The value there.
+   *
+   * @var double value.
+   */
+  double value;
+};
+
+/**
+ * Give the value of a straight line at a place, when two points of the line are known.
+ *
+ * Formula: first.value + ((place - first.place) / (second.place - first.place)) *
+ * (second.value - first.value)
+ *
+ * The steps are done in this order, and that is a promise: another order gives other last bits.
+ * Outside the two points, the line goes on.
+ *
+ * @param const struct num_point *first
+ *   One point of the line.
+ * @param const struct num_point *second
+ *   Another one, whose place may also be the smaller one.
+ * @param double place
+ *   The place.
+ *
+ * @return double
+ *   The value. At the first place it is exactly the first value, when both points are finite. At
+ *   the second place it can differ from the second value in the last bits. It is NaN or infinite
+ *   when both points have the same place, or when a number or a step is NaN or infinite.
+ */
+static inline double num_interpolate(const struct num_point *first, const struct num_point *second, double place) {
+  double share = (place - first->place) / (second->place - first->place);
+  return first->value + (share * (second->value - first->value));
 }
 
 /**
