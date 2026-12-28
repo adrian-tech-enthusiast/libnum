@@ -507,6 +507,34 @@ static inline int num_holds_size(size_t size, const size_t *sizes, size_t count)
 }
 
 /**
+ * Count the sizes that two arrays share.
+ *
+ * It counts each pair of equal sizes, one from each array. So neither array should hold a size
+ * twice: with 7 once in the first one and twice in the second one, the 7 counts twice.
+ *
+ * @param const size_t *first
+ *   The first array.
+ * @param size_t first_count
+ *   How many sizes it has.
+ * @param const size_t *second
+ *   The second array.
+ * @param size_t second_count
+ *   How many sizes that one has.
+ *
+ * @return size_t
+ *   How many they share; 0 when one of them has none.
+ */
+static inline size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count) {
+  size_t common_count = 0;
+  for (size_t i = 0; i < first_count; i++) {
+    for (size_t j = 0; j < second_count; j++) {
+      common_count += (first[i] == second[j]) ? 1 : 0;
+    }
+  }
+  return common_count;
+}
+
+/**
  * Find the largest value of an array.
  *
  * A NaN is never the largest one, whatever place it has. Infinity can be.

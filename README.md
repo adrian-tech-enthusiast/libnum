@@ -138,6 +138,7 @@ for no, and the answer for NaN is no.
 | `int num_are_probabilities(const double *values, size_t count)`, `num_are_probabilitiesf()`, `num_are_probabilitiesl()` | is every value from 0 to 1? |
 | `int num_holds_nan(const double *values, size_t count)` | is one of them NaN? |
 | `int num_holds_size(size_t size, const size_t *sizes, size_t count)` | is this size one of them? |
+| `size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do the two arrays share? |
 | `size_t num_find_largest(const double *values, size_t count)` | the place of the largest value; `count` when there is none |
 | `double num_sum(const double *values, size_t count)`, `num_sumf()`, `num_suml()` | the sum; the one of floats is a `double` |
 | `double num_mean(const double *values, size_t count)` | the sum, divided by how many values there are; NaN without a value |
