@@ -395,7 +395,7 @@ static inline int num_are_finite(const double *values, size_t count) {
  */
 static inline int num_are_within(const double *values, double limit, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    if (!num_is_between(values[i], -limit, limit)) {
+    if (!(fabs(values[i]) <= limit)) {
       return 0;
     }
   }
@@ -416,6 +416,48 @@ static inline int num_are_within(const double *values, double limit, size_t coun
 static inline int num_are_probabilities(const double *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (!num_is_probability(values[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tell whether every value of an array of floats is a probability. It stops
+ * at the first one that isn't.
+ *
+ * @param const float *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   1 when all are, also when there are none; otherwise 0.
+ */
+static inline int num_are_probabilitiesf(const float *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (!num_is_probabilityf(values[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tell whether every value of an array of long doubles is a probability. It stops
+ * at the first one that isn't.
+ *
+ * @param const long double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   1 when all are, also when there are none; otherwise 0.
+ */
+static inline int num_are_probabilitiesl(const long double *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (!num_is_probabilityl(values[i])) {
       return 0;
     }
   }
@@ -479,10 +521,15 @@ static inline int num_holds_size(size_t size, const size_t *sizes, size_t count)
  *   `count` when there is none, because the array is empty or has only NaN.
  */
 static inline size_t num_find_largest(const double *values, size_t count) {
-  size_t largest = count;
-  for (size_t i = 0; i < count; i++) {
-    int is_larger = (largest == count) ? !isnan(values[i]) : (values[i] > values[largest]);
-    largest = (is_larger != 0) ? i : largest;
+  size_t largest = 0;
+  while (largest < count && isnan(values[largest])) {
+    largest++;
+  }
+  // A NaN behind this place is never larger than another number.
+  for (size_t i = largest + 1; i < count; i++) {
+    if (values[i] > values[largest]) {
+      largest = i;
+    }
   }
   return largest;
 }

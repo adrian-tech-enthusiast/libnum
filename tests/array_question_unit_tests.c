@@ -132,6 +132,75 @@ static int check_arrays(void) {
 }
 
 /**
+ * An array of long doubles, and whether all of them are probabilities.
+ */
+struct probability_case {
+
+  /**
+   * What is special about it.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The values, and behind them some that are none.
+   *
+   * @var long double values[MOST_VALUES].
+   */
+  long double values[MOST_VALUES];
+
+  /**
+   * How many there are.
+   *
+   * @var size_t count.
+   */
+  size_t count;
+
+  /**
+   * Whether all are probabilities.
+   *
+   * @var int expected.
+   */
+  int expected;
+};
+
+/**
+ * The arrays. A float holds the same numbers, so they serve for both types.
+ */
+static const struct probability_case probability_cases[] = {
+  {"no value", {NAN, 2.0L, 2.0L, 2.0L}, 0, 1},
+  {"one probability", {0.5L, NAN, 2.0L, 2.0L}, 1, 1},
+  {"0 and 1 beside another one", {0.0L, 0.25L, 1.0L, NAN}, 3, 1},
+  {"the first one above 1", {1.0L + FLT_EPSILON, 0.5L, 1.0L, 2.0L}, 3, 0},
+  {"the last one below 0", {0.0L, 0.5L, -FLT_TRUE_MIN, 2.0L}, 3, 0},
+  {"NaN in the middle", {0.0L, NAN, 0.5L, 2.0L}, 3, 0},
+  {"+infinity last", {0.0L, 0.5L, INFINITY, 2.0L}, 3, 0},
+};
+
+/**
+ * Ask whether all values are probabilities, as floats and as long doubles.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_probabilities(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(probability_cases) / sizeof(probability_cases[0]); i++) {
+    const struct probability_case *test = &probability_cases[i];
+    float floats[MOST_VALUES];
+    for (size_t k = 0; k < MOST_VALUES; k++) {
+      floats[k] = (float)test->values[k];
+    }
+    int float_answer = num_are_probabilitiesf(floats, test->count);
+    int long_answer = num_are_probabilitiesl(test->values, test->count);
+    failure_count += unit_test_report("num_are_probabilitiesf()", float_answer == test->expected, test->name);
+    failure_count += unit_test_report("num_are_probabilitiesl()", long_answer == test->expected, test->name);
+  }
+  return failure_count;
+}
+
+/**
  * Look for a size at each place of an array, and for one that it hasn't got.
  *
  * @return int
@@ -185,19 +254,24 @@ static int check_sums(void) {
 }
 
 /**
- * Add up long doubles with more digits than a double has. Under Valgrind they have no more.
+ * Add up long doubles with more digits than a double has, and ask whether the number right
+ * above 1 is a probability. Under Valgrind they have no more digits, and this number is 1.
  *
  * @return int
  *   The number of failures.
  */
-static int check_fine_sum(void) {
+static int check_fine_digits(void) {
   // The number comes from a text, so that the compiler can't answer the question itself.
   long double one = strtold("1", NULL);
   int has_all_digits = one + LDBL_EPSILON > one;
   const long double values[] = {one, LDBL_EPSILON, -one};
   long double sum = num_suml(values, 3);
   long double expected = (has_all_digits != 0) ? LDBL_EPSILON : 0.0L;
-  return unit_test_valuel("num_suml(): more digits than a double has", sum, expected, 0.0L);
+  int failure_count = unit_test_valuel("num_suml(): more digits than a double has", sum, expected, 0.0L);
+
+  const long double above_one[] = {one + LDBL_EPSILON};
+  int answer = num_are_probabilitiesl(above_one, 1);
+  return failure_count + unit_test_report("num_are_probabilitiesl()", answer != has_all_digits, "the number right above 1");
 }
 
 /**
@@ -238,6 +312,8 @@ static int check_missing_arrays(void) {
   int are_finite = num_are_finite(NULL, 0);
   int are_within = num_are_within(NULL, SIZE_LIMIT, 0);
   int are_probabilities = num_are_probabilities(NULL, 0);
+  int are_probabilitiesf = num_are_probabilitiesf(NULL, 0);
+  int are_probabilitiesl = num_are_probabilitiesl(NULL, 0);
   int holds_nan = num_holds_nan(NULL, 0);
   int holds_size = num_holds_size(0, NULL, 0);
   size_t largest = num_find_largest(NULL, 0);
@@ -245,10 +321,12 @@ static int check_missing_arrays(void) {
   double sumf = num_sumf(NULL, 0);
   long double suml = num_suml(NULL, 0);
   double sum_of_products = num_sum_products(3.0, NULL, NULL, 0);
-  int are_right = are_finite != 0 && are_within != 0 && are_probabilities != 0;
+  int are_right = are_finite != 0 && are_within != 0;
+  int are_all_probabilities = are_probabilities != 0 && are_probabilitiesf != 0 && are_probabilitiesl != 0;
   int hold_nothing = holds_nan == 0 && holds_size == 0 && largest == 0;
   int have_no_sum = sum == 0.0 && sumf == 0.0 && suml == 0.0L;
   int failure_count = unit_test_report("NULL for no values", are_right != 0, "all of them are right");
+  failure_count += unit_test_report("NULL for no values", are_all_probabilities != 0, "all of them are probabilities");
   failure_count += unit_test_report("NULL for no values", hold_nothing != 0, "nothing is there");
   return failure_count + unit_test_report("NULL for no values", have_no_sum != 0 && sum_of_products == 3.0, "the sum is 0, or its start");
 }
@@ -256,9 +334,10 @@ static int check_missing_arrays(void) {
 /** {@inheritdoc} */
 int run_array_question_unit_tests(void) {
   int failure_count = check_arrays();
+  failure_count += check_probabilities();
   failure_count += check_held_sizes();
   failure_count += check_sums();
-  failure_count += check_fine_sum();
+  failure_count += check_fine_digits();
   failure_count += check_sums_of_products();
   failure_count += check_missing_arrays();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;

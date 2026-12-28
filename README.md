@@ -135,7 +135,7 @@ for no, and the answer for NaN is no.
 |---|---|
 | `int num_are_finite(const double *values, size_t count)` | is every value finite? |
 | `int num_are_within(const double *values, double limit, size_t count)` | is every value at most the limit in size? |
-| `int num_are_probabilities(const double *values, size_t count)` | is every value from 0 to 1? |
+| `int num_are_probabilities(const double *values, size_t count)`, `num_are_probabilitiesf()`, `num_are_probabilitiesl()` | is every value from 0 to 1? |
 | `int num_holds_nan(const double *values, size_t count)` | is one of them NaN? |
 | `int num_holds_size(size_t size, const size_t *sizes, size_t count)` | is this size one of them? |
 | `size_t num_find_largest(const double *values, size_t count)` | the place of the largest value; `count` when there is none |
@@ -166,8 +166,8 @@ the last argument:
 ## How it is built
 
 The library is one header, so a program installs it by copying one file. It has five parts, in the
-order of the tables above. Each function stands alone, but for two that ask a question of the first
-part for each value of an array: `num_are_probabilities()` and `num_are_within()`.
+order of the tables above. Each function stands alone, but for `num_are_probabilities()` and its two
+other forms: they ask the question of the first part for each value of an array.
 
 A function comes for `double`. It has a second and a third form, with the suffixes `f` and `l`,
 only where a program needs them. Their code is the same, so a change in one belongs into the others
