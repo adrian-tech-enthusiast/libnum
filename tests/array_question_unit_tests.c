@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 #include <test.h>
 #include "../include/num.h"
 #include "array_question_unit_tests.h"
@@ -21,6 +22,27 @@
  * The limit of the question about the size of the values.
  */
 #define SIZE_LIMIT 2.0
+
+/**
+ * How many digits each array of the full comparison has.
+ */
+#define DIGIT_COUNT 4
+
+/**
+ * How many kinds of digits there are: 0, 1 and 2.
+ */
+#define DIGIT_KINDS 3
+
+/**
+ * How many arrays of such digits there are: 3 * 3 * 3 * 3.
+ */
+#define DIGIT_ARRAY_COUNT 81
+
+/**
+ * How many pairs of them hold the same digits. An array with a zeros, b ones and c twos has
+ * 4! / (a! * b! * c!) orders, and this is the sum of the squares of these numbers.
+ */
+#define SAME_ARRAY_COUNT 639
 
 /**
  * An array, with the answer to each question.
@@ -409,11 +431,100 @@ static int check_missing_arrays(void) {
   return failure_count + unit_test_report("NULL for no values", has_no_mean != 0, "there is no mean");
 }
 
+/**
+ * Check how many times an array holds a size.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_counted_sizes(void) {
+  const size_t sizes[] = {7, 0, SIZE_MAX, 7, 5, 7};
+  size_t sevens = num_count_size(7, sizes, 6);
+  size_t first_sevens = num_count_size(7, sizes, 5);
+  size_t zeros = num_count_size(0, sizes, 6);
+  size_t largest = num_count_size(SIZE_MAX, sizes, 6);
+  size_t missing = num_count_size(6, sizes, 6);
+  size_t of_none = num_count_size(0, NULL, 0);
+  int failure_count = unit_test_report("num_count_size()", sevens == 3, "at the first place, inside, and at the last one");
+  failure_count += unit_test_report("num_count_size()", first_sevens == 2, "a size behind the count isn't looked at");
+  failure_count += unit_test_report("num_count_size()", zeros == 1 && largest == 1, "the smallest and the largest size");
+  failure_count += unit_test_report("num_count_size()", missing == 0, "a size that isn't there");
+  return failure_count + unit_test_report("num_count_size()", of_none == 0, "NULL for no sizes");
+}
+
+/**
+ * Write the digits of a number, each one as a size, and count how many of each kind there are.
+ *
+ * @param size_t number
+ *   The number.
+ * @param size_t *digits
+ *   Room for DIGIT_COUNT sizes: each is below DIGIT_KINDS.
+ * @param size_t *kind_counts
+ *   Room for DIGIT_KINDS counts.
+ */
+static void write_digits(size_t number, size_t *digits, size_t *kind_counts) {
+  for (size_t i = 0; i < DIGIT_KINDS; i++) {
+    kind_counts[i] = 0;
+  }
+  size_t rest = number;
+  for (size_t i = 0; i < DIGIT_COUNT; i++) {
+    digits[i] = rest % DIGIT_KINDS;
+    kind_counts[digits[i]]++;
+    rest /= DIGIT_KINDS;
+  }
+}
+
+/**
+ * Compare each array of DIGIT_COUNT digits with each other one. Two of them hold the same sizes
+ * when they have equally many of each kind of digit.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_all_short_arrays(void) {
+  size_t wrong_count = 0;
+  size_t same_count = 0;
+  for (size_t i = 0; i < DIGIT_ARRAY_COUNT * DIGIT_ARRAY_COUNT; i++) {
+    size_t first[DIGIT_COUNT];
+    size_t second[DIGIT_COUNT];
+    size_t first_kinds[DIGIT_KINDS];
+    size_t second_kinds[DIGIT_KINDS];
+    write_digits(i / DIGIT_ARRAY_COUNT, first, first_kinds);
+    write_digits(i % DIGIT_ARRAY_COUNT, second, second_kinds);
+    int expected = (memcmp(first_kinds, second_kinds, sizeof(first_kinds)) == 0) ? 1 : 0;
+    int answer = num_have_same_sizes(first, second, DIGIT_COUNT);
+    wrong_count += (answer != expected) ? 1 : 0;
+    same_count += (expected != 0) ? 1 : 0;
+  }
+  int failure_count = unit_test_report("num_have_same_sizes()", same_count == SAME_ARRAY_COUNT, "the count of the pairs with the same digits");
+  return failure_count + unit_test_report("num_have_same_sizes()", wrong_count == 0, "every pair of arrays of four digits from 0 to 2");
+}
+
+/**
+ * Check whether two arrays hold the same sizes.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_same_sizes(void) {
+  const size_t first[] = {34, 2, 40, 11, 7, 1};
+  const size_t second[] = {2, 7, 11, 34, 40, 3};
+  int in_another_order = num_have_same_sizes(first, second, 5);
+  int with_the_last = num_have_same_sizes(first, second, 6);
+  int of_none = num_have_same_sizes(NULL, NULL, 0);
+  int failure_count = unit_test_report("num_have_same_sizes()", in_another_order == 1, "the same sizes in another order, and none behind the count");
+  failure_count += unit_test_report("num_have_same_sizes()", with_the_last == 0, "only the last one is different");
+  failure_count += unit_test_report("num_have_same_sizes()", of_none == 1, "NULL for no sizes");
+  return failure_count + check_all_short_arrays();
+}
+
 /** {@inheritdoc} */
 int run_array_question_unit_tests(void) {
   int failure_count = check_arrays();
   failure_count += check_probabilities();
   failure_count += check_held_sizes();
+  failure_count += check_counted_sizes();
+  failure_count += check_same_sizes();
   failure_count += check_common_sizes();
   failure_count += check_sums();
   failure_count += check_fine_digits();

@@ -507,6 +507,54 @@ static inline int num_holds_size(size_t size, const size_t *sizes, size_t count)
 }
 
 /**
+ * Count how many times an array holds a size.
+ *
+ * @param size_t size
+ *   The size to look for.
+ * @param const size_t *sizes
+ *   The array.
+ * @param size_t count
+ *   How many sizes it has.
+ *
+ * @return size_t
+ *   How many times it is there; 0 when the array has none.
+ */
+static inline size_t num_count_size(size_t size, const size_t *sizes, size_t count) {
+  size_t found_count = 0;
+  for (size_t i = 0; i < count; i++) {
+    found_count += (sizes[i] == size) ? 1 : 0;
+  }
+  return found_count;
+}
+
+/**
+ * Tell whether two arrays of the same length hold the same sizes, in whatever order.
+ *
+ * A size that one array holds twice has to be twice in the other one too. It compares each size
+ * with all the others, so it is made for short arrays: for long ones, sort both and compare them.
+ *
+ * @param const size_t *first
+ *   The first array.
+ * @param const size_t *second
+ *   The second array.
+ * @param size_t count
+ *   How many sizes each of the two has.
+ *
+ * @return int
+ *   1 when they do, also when they have none; otherwise 0.
+ */
+static inline int num_have_same_sizes(const size_t *first, const size_t *second, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    size_t first_count = num_count_size(first[i], first, count);
+    size_t second_count = num_count_size(first[i], second, count);
+    if (first_count != second_count) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
  * Count the sizes that two arrays share.
  *
  * It counts each pair of equal sizes, one from each array. So neither array should hold a size
