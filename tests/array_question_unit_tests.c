@@ -303,6 +303,53 @@ static int check_sums_of_products(void) {
 }
 
 /**
+ * Take products away from a start value: in order, and with a rounded product.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_products_taken_away(void) {
+  static const double first[] = {2.0, -3.0, 0.5, 9.0};
+  static const double second[] = {4.0, 5.0, 8.0, 9.0};
+  double rest = num_subtract_products(100.0, first, second, 3);
+  double none = num_subtract_products(100.0, first, second, 0);
+  int failure_count = unit_test_value("num_subtract_products(): three products", rest, 103.0, 0.0);
+  failure_count += unit_test_value("num_subtract_products(): no product", none, 100.0, 0.0);
+
+  // The start is lost beside the first product. With the sum of the products, which is 0, it would stay.
+  static const double large[] = {1e8, -1e8};
+  static const double factors[] = {1e8, 1e8};
+  double lost_start = num_subtract_products(1.0, large, factors, 2);
+  failure_count += unit_test_value("num_subtract_products(): one product after the other", lost_start, 0.0, 0.0);
+
+  // The square of 1 + 2^-27 is 1 + 2^-26 + 2^-54. The last part is lost when the product is rounded.
+  static const double near_one[] = {1.0 + 0x1p-27};
+  double rounded = num_subtract_products(1.0 + 0x1p-26, near_one, near_one, 1);
+  return failure_count + unit_test_value("num_subtract_products(): the product is rounded before it is taken away", rounded, 0.0, 0.0);
+}
+
+/**
+ * Give the mean of an array: of several values, of one, and of none.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_means(void) {
+  static const double values[] = {1.0, 2.0, 6.0, 100.0};
+  static const double huge[] = {1e308, 1e308};
+  double mean = num_mean(values, 3);
+  double single = num_mean(&values[3], 1);
+  double none = num_mean(values, 0);
+  double too_large = num_mean(huge, 2);
+  int has_no_mean = isnan(none);
+  int is_infinite = isinf(too_large);
+  int failure_count = unit_test_value("num_mean(): three numbers", mean, 3.0, 0.0);
+  failure_count += unit_test_value("num_mean(): one number", single, 100.0, 0.0);
+  failure_count += unit_test_report("num_mean()", has_no_mean != 0, "no number has no mean");
+  return failure_count + unit_test_report("num_mean()", is_infinite != 0, "a sum that is too large for a double");
+}
+
+/**
  * Ask about no values, where the array is NULL.
  *
  * @return int
@@ -321,14 +368,19 @@ static int check_missing_arrays(void) {
   double sumf = num_sumf(NULL, 0);
   long double suml = num_suml(NULL, 0);
   double sum_of_products = num_sum_products(3.0, NULL, NULL, 0);
+  double rest = num_subtract_products(3.0, NULL, NULL, 0);
   int are_right = are_finite != 0 && are_within != 0;
   int are_all_probabilities = are_probabilities != 0 && are_probabilitiesf != 0 && are_probabilitiesl != 0;
   int hold_nothing = holds_nan == 0 && holds_size == 0 && largest == 0;
+  double mean = num_mean(NULL, 0);
   int have_no_sum = sum == 0.0 && sumf == 0.0 && suml == 0.0L;
+  int has_no_mean = isnan(mean);
+  int are_starts_left = sum_of_products == 3.0 && rest == 3.0;
   int failure_count = unit_test_report("NULL for no values", are_right != 0, "all of them are right");
   failure_count += unit_test_report("NULL for no values", are_all_probabilities != 0, "all of them are probabilities");
   failure_count += unit_test_report("NULL for no values", hold_nothing != 0, "nothing is there");
-  return failure_count + unit_test_report("NULL for no values", have_no_sum != 0 && sum_of_products == 3.0, "the sum is 0, or its start");
+  failure_count += unit_test_report("NULL for no values", have_no_sum != 0 && are_starts_left != 0, "the sum is 0, or its start");
+  return failure_count + unit_test_report("NULL for no values", has_no_mean != 0, "there is no mean");
 }
 
 /** {@inheritdoc} */
@@ -339,6 +391,8 @@ int run_array_question_unit_tests(void) {
   failure_count += check_sums();
   failure_count += check_fine_digits();
   failure_count += check_sums_of_products();
+  failure_count += check_products_taken_away();
+  failure_count += check_means();
   failure_count += check_missing_arrays();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
