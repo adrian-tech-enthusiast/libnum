@@ -2,6 +2,7 @@
  * @file whole_number_unit_tests.h
  * @brief The tests of the functions of whole numbers.
  */
+
 #ifndef WHOLE_NUMBER_UNIT_TESTS_H
 #define WHOLE_NUMBER_UNIT_TESTS_H
 

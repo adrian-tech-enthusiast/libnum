@@ -2,6 +2,7 @@
  * @file bit_unit_tests.h
  * @brief The tests of the functions of the bits of a word.
  */
+
 #ifndef BIT_UNIT_TESTS_H
 #define BIT_UNIT_TESTS_H
 
