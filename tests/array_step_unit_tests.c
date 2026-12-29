@@ -471,9 +471,36 @@ static int check_shifted_copies(void) {
   return failure_count + unit_test_identical("num_copy() one place backwards", backwards, shifted_backwards, 5);
 }
 
+/**
+ * Check that num_fill_places() writes 0, 1, 2 and so on, and leaves the element behind the last one
+ * as it is.
+ *
+ * @return int
+ *   How many checks failed.
+ */
+static int check_places(void) {
+  static const size_t counts[] = {0, 1, 2, MOST_VALUES};
+  int failure_count = 0;
+  for (size_t c = 0; c < sizeof(counts) / sizeof(counts[0]); c++) {
+    size_t places[ROOM_SIZE];
+    unit_test_mark_values(places, ROOM_SIZE, sizeof(size_t));
+    num_fill_places(places, counts[c]);
+    size_t wrong_count = 0;
+    for (size_t i = 0; i < counts[c]; i++) {
+      wrong_count += (size_t)(places[i] != i);
+    }
+    size_t change_count = unit_test_count_changes(&places[counts[c]], ROOM_SIZE - counts[c], sizeof(size_t));
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "writes %zu places and nothing behind them", counts[c]); // The room is enough for each number.
+    failure_count += unit_test_report("num_fill_places()", wrong_count == 0 && change_count == 0, name);
+  }
+  return failure_count;
+}
+
 /** {@inheritdoc} */
 int run_array_step_unit_tests(void) {
   int failure_count = check_steps();
   failure_count += check_shifted_copies();
+  failure_count += check_places();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

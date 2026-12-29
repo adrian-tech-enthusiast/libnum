@@ -176,6 +176,7 @@ the last argument:
 | Function | What it does with each value |
 |---|---|
 | `void num_fill(double value, double *values, size_t count)` | sets it to one number |
+| `void num_fill_places(size_t *places, size_t count)` | writes its own place into it: 0, 1, 2 and so on, for an order to shuffle or sort, or a pool to draw from |
 | `void num_copy(const double *source, double *copies, size_t count)` | copies it, also when the arrays share a part |
 | `void num_add(const double *first, const double *second, double *sums, size_t count)` | first + second |
 | `void num_subtract(const double *first, const double *second, double *differences, size_t count)` | first - second |
