@@ -1235,14 +1235,14 @@ static inline void num_add_multiple(double factor, const double *values, double 
 
 /**
  * The sums that num_add_multiples() calculates side by side. With 8 the processor waits for its
- * additions, and many rows take up to half as long again. With 32 a few rows do: the sums need every
- * register of a processor that takes two numbers at once then.
+ * additions, and many rows take up to half as long again. With 32 a few rows take up to four times as
+ * long, and only many rows gain a little.
  */
 #define NUM_SUMS_PER_BLOCK 16
 
 /**
- * The sums of a smaller block, for those that are left. Without it, 8 sums of many rows take twice as
- * long: the compiler makes its fastest code only for a number of sums that it knows.
+ * The sums of a smaller block, for those that are left. Without it, 8 sums of many rows take more than
+ * twice as long: the compiler makes its fastest code only for a number of sums that it knows.
  */
 #define NUM_SUMS_PER_HALF_BLOCK 8
 
@@ -1353,10 +1353,10 @@ static inline void num_internal_add_columns(const struct num_multiples *multiple
 /**
  * Add the products of the first NUM_ROWS_PER_PASS rows to some sums, in one pass over them.
  *
- * Each half of a block has a loop of its own. With a single loop, gcc joins two passes to one of eight
- * rows when a program calls num_add_multiples() in one place. The sums stay in memory then, and many
- * rows take up to a quarter longer. Fewer sums than half a block have a single loop: two of them take
- * up to half as long again for 5 sums.
+ * Each half of a whole block has a loop of its own. With a single loop, gcc joins two passes to one of
+ * eight rows when a program calls num_add_multiples() in one place. The sums stay in memory then, and
+ * many rows take up to a quarter longer. Fewer sums have a single loop: with two of them, 8 sums and
+ * fewer take up to twice as long in some programs.
  *
  * @param const struct num_multiples *multiples
  *   The rows and their factors.
@@ -1366,7 +1366,7 @@ static inline void num_internal_add_columns(const struct num_multiples *multiple
  *   How many sums there are.
  */
 static inline void num_internal_add_pass(const struct num_multiples *multiples, double *sums, size_t count) {
-  if (count < NUM_SUMS_PER_HALF_BLOCK) {
+  if (count < NUM_SUMS_PER_BLOCK) {
     num_internal_add_columns(multiples, sums, 0, count);
     return;
   }
@@ -1397,15 +1397,35 @@ static inline struct num_multiples num_internal_find_part(const struct num_multi
 }
 
 /**
+ * Give the rows behind the first ones. When there are none, the answer has no rows and no pointers:
+ * behind the last row there is no place that a pointer may have.
+ *
+ * @param const struct num_multiples *multiples
+ *   The rows and their factors.
+ * @param size_t count
+ *   How many rows to leave out, at most all.
+ *
+ * @return struct num_multiples
+ *   The rows that are left.
+ */
+static inline struct num_multiples num_internal_skip_rows(const struct num_multiples *multiples, size_t count) {
+  struct num_multiples rest = {.row_count = 0};
+  if (multiples->row_count > count) {
+    rest = num_internal_find_part(multiples, count, 0);
+  }
+  return rest;
+}
+
+/**
  * Add the products of all rows to some sums that stand side by side: pass after pass, and then the
  * rows that are left, one after the other.
  *
- * The part with the rows that are left goes along, and one function has both loops. With the number of
- * a row in place of the part, or with a function for each loop, gcc keeps the sums in memory in some
- * programs, and two or three rows take twice as long.
+ * The rows that are left go along in a copy of the struct. In a loop over the numbers of the rows, gcc
+ * adds up the products of two rows at once in some programs. It has to collect their values one by one
+ * then, and three rows take twice as long.
  *
  * @param const struct num_multiples *multiples
- *   The rows and their factors. There is at least one row.
+ *   The rows and their factors.
  * @param double *sums
  *   The sums.
  * @param size_t count
@@ -1415,16 +1435,11 @@ static inline void num_internal_add_rows(const struct num_multiples *multiples, 
   struct num_multiples rest = *multiples;
   while (rest.row_count >= NUM_ROWS_PER_PASS) {
     num_internal_add_pass(&rest, sums, count);
-
-    // Behind the last row there is no place that a pointer may have.
-    if (rest.row_count == NUM_ROWS_PER_PASS) {
-      return;
-    }
-    rest = num_internal_find_part(&rest, NUM_ROWS_PER_PASS, 0);
+    rest = num_internal_skip_rows(&rest, NUM_ROWS_PER_PASS);
   }
-  for (size_t row = 0; row < rest.row_count; row++) {
-    const struct num_multiples last = num_internal_find_part(&rest, row, 0);
-    num_add_multiple(last.factors[0], last.rows, sums, count);
+  while (rest.row_count > 0) {
+    num_add_multiple(rest.factors[0], rest.rows, sums, count);
+    rest = num_internal_skip_rows(&rest, 1);
   }
 }
 
