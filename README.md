@@ -201,8 +201,8 @@ order of the tables above. Most functions stand alone. Seven call another one of
 `num_are_probabilities()` asks `num_is_probability()` for each value, and so do its forms for
 `float` and `long double` with theirs. `num_are_finite_non_negative()` asks
 `num_is_finite_non_negative()`. `num_mean()` begins with `num_sum()`, and `num_have_same_sizes()`
-compares two answers of `num_count_size()`. `num_add_multiples()` calls `num_add_multiple()` for the
-rows that are left.
+compares two answers of `num_count_size()`. `num_add_multiples()` calls `num_add_multiple()` for a
+single row, and for the rows that are left behind the last four.
 
 `num_add_multiples()` is the only one with parts of its own, whose names begin with
 `num_internal_`. It cuts the sums into blocks of 16, one of 8, and those that are left. A block is
