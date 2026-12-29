@@ -464,7 +464,8 @@ static int check_products_taken_away(void) {
   int failure_count = unit_test_value("num_subtract_products(): three products", rest, 103.0, 0.0);
   failure_count += unit_test_value("num_subtract_products(): no product", none, 100.0, 0.0);
 
-  // The start is lost beside the first product. With the sum of the products, which is 0, it would stay.
+  // The start is lost beside the first product. With the sum of the products, which is 0, it would
+  // stay.
   static const double large[] = {1e8, -1e8};
   static const double factors[] = {1e8, 1e8};
   double lost_start = num_subtract_products(1.0, large, factors, 2);
