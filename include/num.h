@@ -11,7 +11,8 @@
  * 5. Steps with arrays: fill, copy, add, scale.
  *
  * Every function is static inline: they are small and called often, so the compiler can place
- * their code where they are called.
+ * their code where they are called. Those whose names begin with num_internal_ are parts of
+ * another one, and no program calls them.
  *
  * A function is for double. Where a caller has the other types, it also comes for float with
  * the suffix f, and for long double with the suffix l. So no number is converted before a
@@ -26,7 +27,7 @@
  * values as the count says: a function can't find that out, and it refuses nothing.
  *
  * The place for the results may be an array that is read, itself: then each value is
- * replaced. It must not begin inside of one.
+ * replaced. It must not begin inside of one. For num_add_multiples() it is neither.
  *
  * Each step rounds on its own, from the first value to the last one. So a result has the same
  * bits as a loop that was written out. A product that is added is two steps, and a compiler may
@@ -1206,6 +1207,256 @@ static inline void num_add_multiple(double factor, const double *values, double 
     double product = factor * values[i];
     sums[i] = sums[i] + product;
   }
+}
+
+/**
+ * The rows that num_add_multiples() adds in one pass over its sums. The sums are loaded and stored
+ * once for each pass, so 2 rows take up to half as long again. With 8, some sizes are a little faster
+ * and others slower, and more rows are left at the end, which take a pass each.
+ *
+ * The times beside these constants come from gcc 15.2 with -O3, on an AMD Ryzen AI MAX+ 395.
+ */
+#define NUM_ROWS_PER_PASS 4
+
+/**
+ * The sums that num_add_multiples() calculates side by side. With 8 the processor waits for its
+ * additions, and many rows take up to two thirds longer. With 32 the sums need every register of a
+ * processor that takes two numbers at once, and a few rows take a quarter longer.
+ */
+#define NUM_SUMS_PER_BLOCK 16
+
+/**
+ * The sums of a smaller block, for those that are left. Without it, 8 sums of many rows take twice as
+ * long: the compiler makes its fastest code only for a number of sums that it knows.
+ */
+#define NUM_SUMS_PER_HALF_BLOCK 8
+
+/**
+ * Some rows of values and a factor for each of them: what num_add_multiples() adds up.
+ */
+struct num_multiples {
+
+  /**
+   * The factor of the first row.
+   *
+   * @var const double *factors.
+   */
+  const double *factors;
+
+  /**
+   * The number of values from one factor to the next: 1 when they stand side by side.
+   *
+   * @var size_t factor_step.
+   */
+  size_t factor_step;
+
+  /**
+   * The first value of the first row.
+   *
+   * @var const double *rows.
+   */
+  const double *rows;
+
+  /**
+   * The number of values from the start of one row to the start of the next: how many a row has,
+   * when nothing stands between them.
+   *
+   * @var size_t row_step.
+   */
+  size_t row_step;
+
+  /**
+   * The number of rows. With 0 the sums stay as they are.
+   *
+   * @var size_t row_count.
+   */
+  size_t row_count;
+};
+
+/**
+ * Add the product of two numbers to a sum. The product is a step of its own, as in
+ * num_add_multiple(): clang joins the two of one expression, and the bits would be others.
+ *
+ * @param double sum
+ *   The sum.
+ * @param double factor
+ *   The first number.
+ * @param double value
+ *   The second number.
+ *
+ * @return double
+ *   The new sum.
+ */
+static inline double num_internal_add_product(double sum, double factor, double value) {
+  double product = factor * value;
+  return sum + product;
+}
+
+/**
+ * Add the products of one column to its sum, for the first NUM_ROWS_PER_PASS rows. They are written
+ * out: with a loop over them, gcc takes up to three times as long with -O2, and as long with -O3.
+ *
+ * @param const struct num_multiples *multiples
+ *   The rows and their factors.
+ * @param size_t column
+ *   The column.
+ * @param double start
+ *   The sum before.
+ *
+ * @return double
+ *   The sum with the products, added in the order of the rows.
+ */
+static inline double num_internal_add_column(const struct num_multiples *multiples, size_t column, double start) {
+  const double *factors = multiples->factors;
+  const double *values = &multiples->rows[column];
+  size_t factor_step = multiples->factor_step;
+  size_t row_step = multiples->row_step;
+  double sum = num_internal_add_product(start, factors[0], values[0]);
+  sum = num_internal_add_product(sum, factors[factor_step], values[row_step]);
+  sum = num_internal_add_product(sum, factors[2 * factor_step], values[2 * row_step]);
+  return num_internal_add_product(sum, factors[3 * factor_step], values[3 * row_step]);
+}
+
+/**
+ * Add the products of the first NUM_ROWS_PER_PASS rows to some sums, in one pass over them.
+ *
+ * @param const struct num_multiples *multiples
+ *   The rows and their factors.
+ * @param double *sums
+ *   The sums.
+ * @param size_t count
+ *   How many sums there are.
+ */
+static inline void num_internal_add_pass(const struct num_multiples *multiples, double *sums, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    sums[i] = num_internal_add_column(multiples, i, sums[i]);
+  }
+}
+
+/**
+ * Give the part of some rows that begins at one row and at one column.
+ *
+ * @param const struct num_multiples *multiples
+ *   The rows and their factors.
+ * @param size_t row
+ *   The first row of the part.
+ * @param size_t column
+ *   The first column of the part.
+ *
+ * @return struct num_multiples
+ *   The part, down to the last row.
+ */
+static inline struct num_multiples num_internal_find_part(const struct num_multiples *multiples, size_t row, size_t column) {
+  struct num_multiples part = *multiples;
+  part.factors = &multiples->factors[row * multiples->factor_step];
+  part.rows = &multiples->rows[(row * multiples->row_step) + column];
+  part.row_count = multiples->row_count - row;
+  return part;
+}
+
+/**
+ * Add the products of all rows to some sums that stand side by side: pass after pass, and then the
+ * rows that are left, one after the other.
+ *
+ * @param const struct num_multiples *multiples
+ *   The rows and their factors.
+ * @param size_t column
+ *   The column of the first sum.
+ * @param double *sums
+ *   The sums.
+ * @param size_t count
+ *   How many sums there are.
+ */
+static inline void num_internal_add_rows(const struct num_multiples *multiples, size_t column, double *sums, size_t count) {
+  size_t rows_in_passes = multiples->row_count - (multiples->row_count % NUM_ROWS_PER_PASS);
+  for (size_t row = 0; row < rows_in_passes; row += NUM_ROWS_PER_PASS) {
+    const struct num_multiples pass = num_internal_find_part(multiples, row, column);
+    num_internal_add_pass(&pass, sums, count);
+  }
+  for (size_t row = rows_in_passes; row < multiples->row_count; row++) {
+    const struct num_multiples rest = num_internal_find_part(multiples, row, column);
+    num_add_multiple(rest.factors[0], rest.rows, sums, count);
+  }
+}
+
+/**
+ * Add the products of all rows to one block of sums. They are in an array of this function
+ * meanwhile: the compiler knows that no row and no factor shares memory with it, so it can keep the
+ * sums in registers.
+ *
+ * @param const struct num_multiples *multiples
+ *   The rows and their factors.
+ * @param size_t column
+ *   The column of the first sum.
+ * @param double *sums
+ *   The sums.
+ * @param size_t count
+ *   How many sums there are, at most NUM_SUMS_PER_BLOCK.
+ */
+static inline void num_internal_add_block(const struct num_multiples *multiples, size_t column, double *sums, size_t count) {
+  double block[NUM_SUMS_PER_BLOCK];
+
+  // Loops, and not num_copy(): its memmove() would take as long as the sums of a few rows.
+  for (size_t i = 0; i < count; i++) {
+    block[i] = sums[i];
+  }
+  num_internal_add_rows(multiples, column, block, count);
+  for (size_t i = 0; i < count; i++) {
+    sums[i] = block[i];
+  }
+}
+
+/**
+ * Add the products of all rows to the sums behind the last whole block: half a block when there are
+ * enough, and then those that are left.
+ *
+ * @param const struct num_multiples *multiples
+ *   The rows and their factors.
+ * @param size_t column
+ *   The column of the first sum.
+ * @param double *sums
+ *   The sums.
+ * @param size_t count
+ *   How many sums there are, fewer than NUM_SUMS_PER_BLOCK.
+ */
+static inline void num_internal_add_last_sums(const struct num_multiples *multiples, size_t column, double *sums, size_t count) {
+  size_t done = 0;
+  if (count >= NUM_SUMS_PER_HALF_BLOCK) {
+    num_internal_add_block(multiples, column, sums, NUM_SUMS_PER_HALF_BLOCK);
+    done = NUM_SUMS_PER_HALF_BLOCK;
+  }
+  if (done < count) {
+    num_internal_add_block(multiples, column + done, &sums[done], count - done);
+  }
+}
+
+/**
+ * Add the multiples of many rows to a row of sums: num_add_multiple() for each row, in their order.
+ *
+ * Formula: sums[i] = sums[i] + factors[0] * rows[i] + factors[factor_step] * rows[row_step + i] + ...
+ *
+ * Each sum adds its products one at a time, from the first row to the last one. So the bits are those
+ * of a call of num_add_multiple() for each row, as long as the compiler joins no product with a sum:
+ * the top of this file says when. gcc can join them in one of the two and not in the other.
+ *
+ * For many rows it is mostly faster than these calls, because it loads and stores the sums less often.
+ * For a single row num_add_multiple() is faster.
+ *
+ * The sums share no memory with the rows or the factors, also not from the same place on.
+ *
+ * @param const struct num_multiples *multiples
+ *   The rows and their factors. Each row has a value for each sum, and a factor.
+ * @param double *sums
+ *   What the products are added to.
+ * @param size_t count
+ *   How many sums there are.
+ */
+static inline void num_add_multiples(const struct num_multiples *multiples, double *sums, size_t count) {
+  size_t blocks_end = count - (count % NUM_SUMS_PER_BLOCK);
+  for (size_t i = 0; i < blocks_end; i += NUM_SUMS_PER_BLOCK) {
+    num_internal_add_block(multiples, i, &sums[i], NUM_SUMS_PER_BLOCK);
+  }
+  num_internal_add_last_sums(multiples, blocks_end, &sums[blocks_end], count - blocks_end);
 }
 
 #endif // NUM_H

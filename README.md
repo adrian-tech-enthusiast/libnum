@@ -18,6 +18,9 @@ is one header, so the compiler can place each function's code where it is called
   changes, as long as the compiler doesn't join a product with the sum behind it. It doesn't with
   `-ffp-contract=off`, and `gcc` doesn't with `-std=c11` either.
 - **Results in the place of an input:** `num_add(sums, values, sums, count)` adds to `sums`.
+- **Many rows at once:** `num_add_multiples()` adds a multiple of each row of a matrix to a row of
+  sums, as a layer of a neural network does. It takes blocks of sums that fit into the registers,
+  and gives the bits of one `num_add_multiple()` after the other.
 - **Nothing to link, or at most the math library:** `gcc` with glibc doesn't need that one either.
   There is no library file, no global state and no allocation.
 
@@ -180,6 +183,7 @@ the last argument:
 | `void num_scale(double factor, const double *values, double *products, size_t count)` | factor * value |
 | `void num_divide(double divisor, const double *values, double *quotients, size_t count)` | value / divisor |
 | `void num_add_multiple(double factor, const double *values, double *sums, size_t count)` | sum + factor * value |
+| `void num_add_multiples(const struct num_multiples *multiples, double *sums, size_t count)` | the same for many rows, one after the other: each has its factor in the struct |
 
 **What a caller has to know:**
 
@@ -187,16 +191,23 @@ the last argument:
   right. NULL is allowed only when the count is 0. `num_largest()` and its two other forms need a
   count of at least 1.
 - **The results may stand in the place of an input, but not begin inside of one.** Only
-  `num_copy()` allows that too.
+  `num_copy()` allows that too. The sums of `num_add_multiples()` share no memory with its rows and
+  factors at all.
 
 ## How it is built
 
 The library is one header, so a program installs it by copying one file. It has five parts, in the
-order of the tables above. Most functions stand alone. Six call another one of the header:
+order of the tables above. Most functions stand alone. Seven call another one of the header:
 `num_are_probabilities()` asks `num_is_probability()` for each value, and so do its forms for
 `float` and `long double` with theirs. `num_are_finite_non_negative()` asks
 `num_is_finite_non_negative()`. `num_mean()` begins with `num_sum()`, and `num_have_same_sizes()`
-compares two answers of `num_count_size()`.
+compares two answers of `num_count_size()`. `num_add_multiples()` calls `num_add_multiple()` for the
+rows that are left.
+
+`num_add_multiples()` is the only one with parts of its own, whose names begin with
+`num_internal_`. It cuts the sums into blocks of 16, one of 8, and those that are left. A block is
+loaded once, takes four rows in each pass, and is stored at the end. The constants stand in the
+header, each with its reason.
 
 A function comes for `double`. It has a second and a third form, with the suffixes `f` and `l`,
 only where a program needs them. Their code is the same, so a change in one belongs into the others

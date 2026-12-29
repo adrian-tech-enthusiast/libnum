@@ -8,6 +8,7 @@
 #include "array_question_unit_tests.h"
 #include "array_step_unit_tests.h"
 #include "bit_unit_tests.h"
+#include "multiple_unit_tests.h"
 #include "number_unit_tests.h"
 #include "whole_number_unit_tests.h"
 
@@ -20,6 +21,7 @@ static const struct unit_test_group groups[] = {
   {"the bits of a word", run_bit_unit_tests},
   {"questions to an array", run_array_question_unit_tests},
   {"steps with arrays", run_array_step_unit_tests},
+  {"the multiples of many rows", run_multiple_unit_tests},
 };
 
 /**
