@@ -1069,6 +1069,21 @@ static inline void num_fill(double value, double *values, size_t count) {
 }
 
 /**
+ * Write its own place into each element of an array: 0, 1, 2 and so on. A program begins with it to
+ * shuffle or sort an order, or to draw from a pool.
+ *
+ * @param size_t *places
+ *   The array.
+ * @param size_t count
+ *   How many elements it has. With 0 nothing is written.
+ */
+static inline void num_fill_places(size_t *places, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    places[i] = i;
+  }
+}
+
+/**
  * Copy an array into another one, bit for bit.
  *
  * The two may share any part of their values: the copies are always what the source was.
