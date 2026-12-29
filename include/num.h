@@ -1235,8 +1235,8 @@ static inline void num_add_multiple(double factor, const double *values, double 
 
 /**
  * The sums that num_add_multiples() calculates side by side. With 8 the processor waits for its
- * additions, and many rows take up to a third longer. With 32 the sums need every register of a
- * processor that takes two numbers at once, and a few rows take up to half as long again.
+ * additions, and many rows take up to half as long again. With 32 a few rows do: the sums need every
+ * register of a processor that takes two numbers at once then.
  */
 #define NUM_SUMS_PER_BLOCK 16
 
