@@ -66,10 +66,10 @@ twice. `gcc` does so without a `-std` option, where the processor can, and not w
 The library is one header, `num.h`: each function is `static inline`, so there is no library file.
 The newest version is on the [releases
 page](https://github.com/adrian-tech-enthusiast/libnum/releases). These commands install version
-1.6.0:
+1.7.0:
 
 ```bash
-VERSION=v1.6.0
+VERSION=v1.7.0
 sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libnum/$VERSION/include/num.h -o /usr/local/include/num.h
 ```
 
