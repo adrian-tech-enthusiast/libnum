@@ -61,6 +61,9 @@ it, a compiler may join a product and the sum behind it into one step, which rou
 twice. `gcc` does so without a `-std` option, where the processor can, and not with `-std=c11`.
 `clang` does so in `num_interpolate()`, with `-std=c11` too.
 
+Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
+`.github/build.sh` fetches it.
+
 ## Installation
 
 The library is one header, `num.h`: each function is `static inline`, so there is no library file.

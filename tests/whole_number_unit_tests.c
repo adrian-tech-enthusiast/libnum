@@ -139,7 +139,8 @@ struct size_range_case {
 };
 
 /**
- * The ranges of sizes. In the last two, a double holds the same number for the size and for the bound.
+ * The ranges of sizes. In the last two, a double holds the same number for the size and for the
+ * bound.
  */
 static const struct size_range_case size_range_cases[] = {
   {"a size inside", 5, 2, 9, 1},

@@ -85,7 +85,7 @@ static inline int num_is_finite_non_negative(double value) {
 }
 
 /**
- * Tell whether a number is a probability: from 0 to 1, and both of them are.
+ * Tell whether a double is a probability: from 0 to 1, and both of them are.
  *
  * @param double value
  *   The number.
@@ -179,7 +179,7 @@ static inline double num_clamp(double value, double smallest, double largest) {
 }
 
 /**
- * Multiply a number by a weight, where a weight of 0 leaves the number out.
+ * Multiply a double by a weight, where a weight of 0 leaves the number out.
  *
  * The usual product is NaN for infinity times 0. Here a weight of 0 gives 0 for every number, as
  * a sum such as that of p * log(p) needs it. That holds for NaN too: a caller that has to notice
@@ -564,7 +564,8 @@ static inline int num_are_within(const double *values, double limit, size_t coun
 }
 
 /**
- * Tell whether every value of an array is a probability. It stops at the first one that isn't.
+ * Tell whether every value of an array of doubles is a probability. It stops at the first one that
+ * isn't.
  *
  * @param const double *values
  *   The values.
@@ -774,7 +775,7 @@ static inline size_t num_find_largest(const double *values, size_t count) {
 }
 
 /**
- * Give the largest value of an array, or NaN when one of them is NaN.
+ * Give the largest value of an array of doubles, or NaN when one of them is NaN.
  *
  * So one look at the result tells whether something is wrong with the values. num_find_largest()
  * gives the place instead, and passes over NaN.
@@ -843,7 +844,7 @@ static inline long double num_largestl(const long double *values, size_t count) 
 }
 
 /**
- * Tell whether one of two arrays begins inside the other one, but not at the same place.
+ * Tell whether one of two arrays of doubles begins inside the other one, but not at the same place.
  *
  * A function that writes its results into an array of the caller can refuse such a pair: a result
  * would be written over a value that is still needed, or over one that the caller wants to keep.
@@ -919,7 +920,7 @@ static inline int num_are_shiftedl(const long double *first, const long double *
 }
 
 /**
- * Add up the values of an array, from the first one to the last one.
+ * Add up the values of an array of doubles, from the first one to the last one.
  *
  * @param const double *values
  *   The values.
@@ -1226,8 +1227,8 @@ static inline void num_add_multiple(double factor, const double *values, double 
 
 /**
  * The rows that num_add_multiples() adds in one pass over its sums. The sums are loaded and stored
- * once for each pass, so 2 rows take up to half as long again. With 8, some sizes are a little faster
- * and others slower, and more rows are left at the end, which take a pass each.
+ * once for each pass, so 2 rows take up to half as long again. With 8, some sizes are a little
+ * faster and others slower, and more rows are left at the end, which take a pass each.
  *
  * The times beside these constants come from gcc 15.2 with -O3, on an AMD Ryzen AI MAX+ 395.
  */
@@ -1235,14 +1236,14 @@ static inline void num_add_multiple(double factor, const double *values, double 
 
 /**
  * The sums that num_add_multiples() calculates side by side. With 8 the processor waits for its
- * additions, and many rows take up to half as long again. With 32 a few rows take up to four times as
- * long, and only many rows gain a little.
+ * additions, and many rows take up to half as long again. With 32 a few rows take up to four times
+ * as long, and only many rows gain a little.
  */
 #define NUM_SUMS_PER_BLOCK 16
 
 /**
- * The sums of a smaller block, for those that are left. Without it, 8 sums of many rows take more than
- * twice as long: the compiler makes its fastest code only for a number of sums that it knows.
+ * The sums of a smaller block, for those that are left. Without it, 8 sums of many rows take more
+ * than twice as long: the compiler makes its fastest code only for a number of sums that it knows.
  */
 #define NUM_SUMS_PER_HALF_BLOCK 8
 
@@ -1353,10 +1354,10 @@ static inline void num_internal_add_columns(const struct num_multiples *multiple
 /**
  * Add the products of the first NUM_ROWS_PER_PASS rows to some sums, in one pass over them.
  *
- * Each half of a whole block has a loop of its own. With a single loop, gcc joins two passes to one of
- * eight rows when a program calls num_add_multiples() in one place. The sums stay in memory then, and
- * many rows take up to a quarter longer. Fewer sums have a single loop: with two of them, 8 sums and
- * fewer take up to twice as long in some programs.
+ * Each half of a whole block has a loop of its own. With a single loop, gcc joins two passes to one
+ * of eight rows when a program calls num_add_multiples() in one place. The sums stay in memory
+ * then, and many rows take up to a quarter longer. Fewer sums have a single loop: with two of them,
+ * 8 sums and fewer take up to twice as long in some programs.
  *
  * @param const struct num_multiples *multiples
  *   The rows and their factors.
@@ -1420,9 +1421,9 @@ static inline struct num_multiples num_internal_skip_rows(const struct num_multi
  * Add the products of all rows to some sums that stand side by side: pass after pass, and then the
  * rows that are left, one after the other.
  *
- * The rows that are left go along in a copy of the struct. In a loop over the numbers of the rows, gcc
- * adds up the products of two rows at once in some programs. It has to collect their values one by one
- * then, and three rows take twice as long.
+ * The rows that are left go along in a copy of the struct. In a loop over the numbers of the rows,
+ * gcc adds up the products of two rows at once in some programs. It has to collect their values one
+ * by one then, and three rows take twice as long.
  *
  * @param const struct num_multiples *multiples
  *   The rows and their factors.
@@ -1516,13 +1517,15 @@ static inline void num_internal_add_blocks(const struct num_multiples *multiples
 /**
  * Add the multiples of many rows to a row of sums: num_add_multiple() for each row, in their order.
  *
- * Formula: sums[i] = sums[i] + factors[0] * rows[i] + factors[factor_step] * rows[row_step + i] + ...
+ * Formula: sums[i] = sums[i] + factors[0] * rows[i] + factors[factor_step] * rows[row_step + i] +
+ * ...
  *
- * Each sum adds its products one at a time, from the first row to the last one. So the bits are those
- * of a call of num_add_multiple() for each row, as long as the compiler joins no product with a sum:
- * the top of this file says when. gcc can join them in one of the two and not in the other.
+ * Each sum adds its products one at a time, from the first row to the last one. So the bits are
+ * those of a call of num_add_multiple() for each row, as long as the compiler joins no product with
+ * a sum: the top of this file says when. gcc can join them in one of the two and not in the other.
  *
- * For many rows it is mostly faster than these calls, because it loads and stores the sums less often.
+ * For many rows it is mostly faster than these calls, because it loads and stores the sums less
+ * often.
  *
  * The sums share no memory with the rows or the factors, also not from the same place on.
  *
