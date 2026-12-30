@@ -142,6 +142,7 @@ for no, and the answer for NaN is no.
 | `size_t num_smaller_size(size_t first, size_t second)`, `num_larger_size()` | the smaller and the larger one of two sizes |
 | `int num_fits_int(size_t size)` | can an `int` hold it? |
 | `size_t num_greatest_common_divisor(size_t first, size_t second)` | the largest number that divides both |
+| `size_t num_divide_up(size_t count, size_t divisor)` | how many groups of a fixed size hold so many things? The division, rounded up; right for `SIZE_MAX` too, and 0 for a divisor of 0 |
 | `size_t num_find_pair(size_t smaller, size_t larger, size_t count)` | the place of a pair in the list of all pairs: 01, 02, 03, 12, 13, 23 |
 
 **The bits of a word:**

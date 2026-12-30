@@ -20,7 +20,8 @@
  * It has five parts:
  * 1. One number: is it finite, is it a probability, does it stand between two others, and what
  *    is the value there?
- * 2. Whole numbers: does one stand between two others, which of two sizes is smaller?
+ * 2. Whole numbers: does one stand between two others, which of two sizes is smaller, how many
+ *    groups does a count need?
  * 3. The bits of a word: turn them, mix them.
  * 4. Questions to an array: is every value finite, which one is the largest, what is the sum?
  * 5. Steps with arrays: fill, copy, add, scale.
@@ -420,6 +421,31 @@ static inline size_t num_greatest_common_divisor(size_t first, size_t second) {
     rest = next_rest;
   }
   return divisor;
+}
+
+/**
+ * Divide a size by another one, and round up: how many groups of a fixed size hold so many things?
+ *
+ * It is right for every count. The usual `(count + divisor - 1) / divisor` isn't: for a count close
+ * to SIZE_MAX the sum wraps around, and the result is 0 or far too small.
+ *
+ * @param size_t count
+ *   How many things there are: samples, rows, draws.
+ * @param size_t divisor
+ *   How many of them a group holds.
+ *
+ * @return size_t
+ *   The smallest number of groups that hold all of them; 0 for a count of 0. A divisor of 0 gives
+ *   0 too, although no number of empty groups holds anything: a caller that can have one looks at
+ *   it first.
+ */
+static inline size_t num_divide_up(size_t count, size_t divisor) {
+  if (divisor == 0) {
+    return 0;
+  }
+  size_t full_groups = count / divisor;
+  size_t rest = count % divisor;
+  return (rest == 0) ? full_groups : full_groups + 1;
 }
 
 /**

@@ -78,18 +78,18 @@ struct pair_case {
  * The pairs. No two answers of one pair are the same where they can differ.
  */
 static const struct pair_case pair_cases[] = {
-  {"12 and 18", 12, 18, 12, 18, 6},
-  {"18 and 12", 18, 12, 12, 18, 6},
-  {"7 and 13, without a common divisor", 7, 13, 7, 13, 1},
-  {"5 and 15, where one divides the other", 5, 15, 5, 15, 5},
-  {"9 and 9", 9, 9, 9, 9, 9},
-  {"1 and 8", 1, 8, 1, 8, 1},
-  {"0 and 5", 0, 5, 0, 5, 5},
-  {"5 and 0", 5, 0, 0, 5, 5},
-  {"0 and 0", 0, 0, 0, 0, 0},
-  {"the largest size and 3", SIZE_MAX, 3, 3, SIZE_MAX, 3},
-  {"the largest size and the one below", SIZE_MAX, SIZE_MAX - 1, SIZE_MAX - 1, SIZE_MAX, 1},
-  {"the largest size twice", SIZE_MAX, SIZE_MAX, SIZE_MAX, SIZE_MAX, SIZE_MAX},
+  {.name = "12 and 18", .first = 12, .second = 18, .smaller = 12, .larger = 18, .divisor = 6},
+  {.name = "18 and 12", .first = 18, .second = 12, .smaller = 12, .larger = 18, .divisor = 6},
+  {.name = "7 and 13, without a common divisor", .first = 7, .second = 13, .smaller = 7, .larger = 13, .divisor = 1},
+  {.name = "5 and 15, where one divides the other", .first = 5, .second = 15, .smaller = 5, .larger = 15, .divisor = 5},
+  {.name = "9 and 9", .first = 9, .second = 9, .smaller = 9, .larger = 9, .divisor = 9},
+  {.name = "1 and 8", .first = 1, .second = 8, .smaller = 1, .larger = 8, .divisor = 1},
+  {.name = "0 and 5", .first = 0, .second = 5, .smaller = 0, .larger = 5, .divisor = 5},
+  {.name = "5 and 0", .first = 5, .second = 0, .smaller = 0, .larger = 5, .divisor = 5},
+  {.name = "0 and 0", .first = 0, .second = 0, .smaller = 0, .larger = 0, .divisor = 0},
+  {.name = "the largest size and 3", .first = SIZE_MAX, .second = 3, .smaller = 3, .larger = SIZE_MAX, .divisor = 3},
+  {.name = "the largest size and the one below", .first = SIZE_MAX, .second = SIZE_MAX - 1, .smaller = SIZE_MAX - 1, .larger = SIZE_MAX, .divisor = 1},
+  {.name = "the largest size twice", .first = SIZE_MAX, .second = SIZE_MAX, .smaller = SIZE_MAX, .larger = SIZE_MAX, .divisor = SIZE_MAX},
 };
 
 /**
@@ -158,16 +158,16 @@ struct size_range_case {
  * bound.
  */
 static const struct size_range_case size_range_cases[] = {
-  {"a size inside", 5, 2, 9, 1},
-  {"the smallest one", 2, 2, 9, 1},
-  {"the largest one", 9, 2, 9, 1},
-  {"one below the smallest", 1, 2, 9, 0},
-  {"one above the largest", 10, 2, 9, 0},
-  {"0 from 1 on", 0, 1, 9, 0},
-  {"a range of one size", 7, 7, 7, 1},
-  {"the whole range, at its end", SIZE_MAX, 0, SIZE_MAX, 1},
-  {"one above a large bound", ((size_t)1 << 53) + 1, 0, (size_t)1 << 53, 0},
-  {"one below a large bound", SIZE_MAX - 1, SIZE_MAX, SIZE_MAX, 0},
+  {.name = "a size inside", .size = 5, .smallest = 2, .largest = 9, .expected = 1},
+  {.name = "the smallest one", .size = 2, .smallest = 2, .largest = 9, .expected = 1},
+  {.name = "the largest one", .size = 9, .smallest = 2, .largest = 9, .expected = 1},
+  {.name = "one below the smallest", .size = 1, .smallest = 2, .largest = 9, .expected = 0},
+  {.name = "one above the largest", .size = 10, .smallest = 2, .largest = 9, .expected = 0},
+  {.name = "0 from 1 on", .size = 0, .smallest = 1, .largest = 9, .expected = 0},
+  {.name = "a range of one size", .size = 7, .smallest = 7, .largest = 7, .expected = 1},
+  {.name = "the whole range, at its end", .size = SIZE_MAX, .smallest = 0, .largest = SIZE_MAX, .expected = 1},
+  {.name = "one above a large bound", .size = ((size_t)1 << 53) + 1, .smallest = 0, .largest = (size_t)1 << 53, .expected = 0},
+  {.name = "one below a large bound", .size = SIZE_MAX - 1, .smallest = SIZE_MAX, .largest = SIZE_MAX, .expected = 0},
 };
 
 /**
@@ -231,15 +231,15 @@ struct int_range_case {
  * The ranges of ints.
  */
 static const struct int_range_case int_range_cases[] = {
-  {"an int inside", 5, -2, 9, 1},
-  {"the smallest one", -2, -2, 9, 1},
-  {"the largest one", 9, -2, 9, 1},
-  {"one below the smallest", -3, -2, 9, 0},
-  {"one above the largest", 10, -2, 9, 0},
-  {"a range of one int", 7, 7, 7, 1},
-  {"the whole range, at its start", INT_MIN, INT_MIN, INT_MAX, 1},
-  {"the whole range, at its end", INT_MAX, INT_MIN, INT_MAX, 1},
-  {"the smallest int from 0 on", INT_MIN, 0, INT_MAX, 0},
+  {.name = "an int inside", .value = 5, .smallest = -2, .largest = 9, .expected = 1},
+  {.name = "the smallest one", .value = -2, .smallest = -2, .largest = 9, .expected = 1},
+  {.name = "the largest one", .value = 9, .smallest = -2, .largest = 9, .expected = 1},
+  {.name = "one below the smallest", .value = -3, .smallest = -2, .largest = 9, .expected = 0},
+  {.name = "one above the largest", .value = 10, .smallest = -2, .largest = 9, .expected = 0},
+  {.name = "a range of one int", .value = 7, .smallest = 7, .largest = 7, .expected = 1},
+  {.name = "the whole range, at its start", .value = INT_MIN, .smallest = INT_MIN, .largest = INT_MAX, .expected = 1},
+  {.name = "the whole range, at its end", .value = INT_MAX, .smallest = INT_MIN, .largest = INT_MAX, .expected = 1},
+  {.name = "the smallest int from 0 on", .value = INT_MIN, .smallest = 0, .largest = INT_MAX, .expected = 0},
 };
 
 /**
@@ -321,6 +321,91 @@ static int check_all_pairs(void) {
   return failure_count;
 }
 
+/**
+ * A count of things, and how many of them a group holds.
+ */
+struct group_case {
+
+  /**
+   * What is special about them.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * How many things there are.
+   *
+   * @var size_t count.
+   */
+  size_t count;
+
+  /**
+   * How many of them a group holds.
+   *
+   * @var size_t divisor.
+   */
+  size_t divisor;
+
+  /**
+   * How many groups hold all of them.
+   *
+   * @var size_t expected.
+   */
+  size_t expected;
+};
+
+/**
+ * The borders of a group, and the largest sizes.
+ */
+static const struct group_case group_cases[] = {
+  {.name = "no things", .count = 0, .divisor = 7, .expected = 0},
+  {.name = "one thing needs a group", .count = 1, .divisor = 7, .expected = 1},
+  {.name = "one full group", .count = 7, .divisor = 7, .expected = 1},
+  {.name = "one thing more than a full group", .count = 8, .divisor = 7, .expected = 2},
+  {.name = "groups of one", .count = 5, .divisor = 1, .expected = 5},
+  {.name = "the largest count in groups of one", .count = SIZE_MAX, .divisor = 1, .expected = SIZE_MAX},
+  {.name = "the largest count in groups of two", .count = SIZE_MAX, .divisor = 2, .expected = (SIZE_MAX / 2) + 1},
+  {.name = "the largest count in one group", .count = SIZE_MAX, .divisor = SIZE_MAX, .expected = 1},
+  {.name = "the largest count, one too many for a group", .count = SIZE_MAX, .divisor = SIZE_MAX - 1, .expected = 2},
+  {.name = "one thing in the largest group", .count = 1, .divisor = SIZE_MAX, .expected = 1},
+  {.name = "a rest that only a size_t holds", .count = (SIZE_MAX / 2) + 1, .divisor = SIZE_MAX, .expected = 1},
+  {.name = "no things in groups of nothing", .count = 0, .divisor = 0, .expected = 0},
+  {.name = "one thing in groups of nothing", .count = 1, .divisor = 0, .expected = 0},
+  {.name = "the largest count in groups of nothing", .count = SIZE_MAX, .divisor = 0, .expected = 0},
+};
+
+/**
+ * The small counts and divisors go up to this one.
+ */
+#define LARGEST_SMALL_SIZE 64
+
+/**
+ * Divide the sizes of the table, and all pairs of small ones: there, groups are added by hand until
+ * they hold the count.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_groups(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(group_cases) / sizeof(group_cases[0]); i++) {
+    const struct group_case *test = &group_cases[i];
+    size_t groups = num_divide_up(test->count, test->divisor);
+    failure_count += unit_test_report("num_divide_up()", groups == test->expected, test->name);
+  }
+
+  size_t mismatches = 0;
+  for (size_t divisor = 1; divisor <= LARGEST_SMALL_SIZE; divisor++) {
+    size_t added_groups = 0;
+    for (size_t count = 0; count <= LARGEST_SMALL_SIZE; count++) {
+      added_groups += (added_groups * divisor < count) ? 1 : 0;
+      mismatches += (num_divide_up(count, divisor) == added_groups) ? 0 : 1;
+    }
+  }
+  return failure_count + unit_test_report("num_divide_up()", mismatches == 0, "all counts up to 64 in all groups up to 64");
+}
+
 /** {@inheritdoc} */
 int run_whole_number_unit_tests(void) {
   int failure_count = check_pairs();
@@ -328,5 +413,6 @@ int run_whole_number_unit_tests(void) {
   failure_count += check_int_ranges();
   failure_count += check_int_sizes();
   failure_count += check_all_pairs();
+  failure_count += check_groups();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
