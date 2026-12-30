@@ -321,6 +321,90 @@ static int check_all_pairs(void) {
   return failure_count;
 }
 
+/**
+ * A count of things, and how many of them a group holds.
+ */
+struct group_case {
+
+  /**
+   * What is special about them.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * How many things there are.
+   *
+   * @var size_t count.
+   */
+  size_t count;
+
+  /**
+   * How many of them a group holds.
+   *
+   * @var size_t divisor.
+   */
+  size_t divisor;
+
+  /**
+   * How many groups hold all of them.
+   *
+   * @var size_t expected.
+   */
+  size_t expected;
+};
+
+/**
+ * The borders of a group, and the largest sizes.
+ */
+static const struct group_case group_cases[] = {
+  {.name = "no things", .count = 0, .divisor = 7, .expected = 0},
+  {.name = "one thing needs a group", .count = 1, .divisor = 7, .expected = 1},
+  {.name = "one full group", .count = 7, .divisor = 7, .expected = 1},
+  {.name = "one thing more than a full group", .count = 8, .divisor = 7, .expected = 2},
+  {.name = "groups of one", .count = 5, .divisor = 1, .expected = 5},
+  {.name = "the largest count in groups of one", .count = SIZE_MAX, .divisor = 1, .expected = SIZE_MAX},
+  {.name = "the largest count in groups of two", .count = SIZE_MAX, .divisor = 2, .expected = (SIZE_MAX / 2) + 1},
+  {.name = "the largest count in one group", .count = SIZE_MAX, .divisor = SIZE_MAX, .expected = 1},
+  {.name = "the largest count, one too many for a group", .count = SIZE_MAX, .divisor = SIZE_MAX - 1, .expected = 2},
+  {.name = "one thing in the largest group", .count = 1, .divisor = SIZE_MAX, .expected = 1},
+  {.name = "no things in groups of nothing", .count = 0, .divisor = 0, .expected = 0},
+  {.name = "one thing in groups of nothing", .count = 1, .divisor = 0, .expected = 0},
+  {.name = "the largest count in groups of nothing", .count = SIZE_MAX, .divisor = 0, .expected = 0},
+};
+
+/**
+ * The small counts and divisors go up to this one.
+ */
+#define LARGEST_SMALL_SIZE 64
+
+/**
+ * Divide the sizes of the table, and all pairs of small ones: there, groups are added by hand until
+ * they hold the count.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_groups(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(group_cases) / sizeof(group_cases[0]); i++) {
+    const struct group_case *test = &group_cases[i];
+    size_t groups = num_divide_up(test->count, test->divisor);
+    failure_count += unit_test_report("num_divide_up()", groups == test->expected, test->name);
+  }
+
+  size_t mismatches = 0;
+  for (size_t divisor = 1; divisor <= LARGEST_SMALL_SIZE; divisor++) {
+    size_t added_groups = 0;
+    for (size_t count = 0; count <= LARGEST_SMALL_SIZE; count++) {
+      added_groups += (added_groups * divisor < count) ? 1 : 0;
+      mismatches += (num_divide_up(count, divisor) == added_groups) ? 0 : 1;
+    }
+  }
+  return failure_count + unit_test_report("num_divide_up()", mismatches == 0, "all counts up to 64 in all groups up to 64");
+}
+
 /** {@inheritdoc} */
 int run_whole_number_unit_tests(void) {
   int failure_count = check_pairs();
@@ -328,5 +412,6 @@ int run_whole_number_unit_tests(void) {
   failure_count += check_int_ranges();
   failure_count += check_int_sizes();
   failure_count += check_all_pairs();
+  failure_count += check_groups();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
