@@ -369,6 +369,7 @@ static const struct group_case group_cases[] = {
   {.name = "the largest count in one group", .count = SIZE_MAX, .divisor = SIZE_MAX, .expected = 1},
   {.name = "the largest count, one too many for a group", .count = SIZE_MAX, .divisor = SIZE_MAX - 1, .expected = 2},
   {.name = "one thing in the largest group", .count = 1, .divisor = SIZE_MAX, .expected = 1},
+  {.name = "a rest that only a size_t holds", .count = (SIZE_MAX / 2) + 1, .divisor = SIZE_MAX, .expected = 1},
   {.name = "no things in groups of nothing", .count = 0, .divisor = 0, .expected = 0},
   {.name = "one thing in groups of nothing", .count = 1, .divisor = 0, .expected = 0},
   {.name = "the largest count in groups of nothing", .count = SIZE_MAX, .divisor = 0, .expected = 0},
