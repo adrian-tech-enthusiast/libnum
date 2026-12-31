@@ -188,7 +188,7 @@ static struct num_multiples start_arrays(struct multiple_arrays *arrays, const s
     // The sum of column c stands at place c + 1.
     size_t place = i % COLUMN_PERIOD;
     bool is_zero = (place == COLUMN_NEGATIVE_ZERO + 1 || place == COLUMN_ZERO + 1);
-    arrays->room[i] = (is_zero) ? -0.0 : 1000.1 + (double)i;
+    arrays->room[i] = is_zero ? -0.0 : 1000.1 + (double)i;
   }
   struct num_multiples multiples = *shape;
   multiples.factors = factors;

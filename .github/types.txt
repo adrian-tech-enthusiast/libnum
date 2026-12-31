@@ -1,27 +1,27 @@
 # How the functions for float and long double differ on purpose from the one for double.
 # <file> | <function> | <what it has> | <what it should have> | <the reason>
-include/num.h | num_sumf | The sum is a double, because a float would lose too much of it for many values. | nothing | the sum is a double, because a float would lose too much of it
-include/num.h | num_sumf | @return double The sum; 0 when there are none. | @return float The sum; 0 when there are none. | the sum is a double, because a float would lose too much of it
-include/num.h | num_sumf | static inline double num_sumf(const float *values, size_t count) { | static inline float num_sumf(const float *values, size_t count) { | the sum is a double, because a float would lose too much of it
-include/num.h | num_sumf | double sum = 0.0; | float sum = 0.0F; | the sum is a double, because a float would lose too much of it
-include/num.h | num_sumf | sum = sum + (double)values[i]; | sum = sum + values[i]; | the sum is a double, because a float would lose too much of it
-include/num.h | num_weighf | Multiply a float by a weight, where a weight of 0 leaves the number out, as num_weigh() does. | Multiply a float by a weight, where a weight of 0 leaves the number out. | it points to num_weigh(), which says why
-include/num.h | num_weighf | nothing | The usual product is NaN for infinity times 0. | num_weigh() says it for all three
-include/num.h | num_weighf | nothing | Here a weight of 0 gives 0 for every number, as a sum such as that of p * log(p) needs it. | num_weigh() says it for all three
-include/num.h | num_weighf | nothing | That holds for NaN too: a caller that has to notice one looks at the number itself. | num_weigh() says it for all three
-include/num.h | num_weighf | nothing | This 0 is never -0.0, also for a number below 0 and for a weight of -0.0. | num_weigh() says it for all three
-include/num.h | num_weighf | nothing | Only the second argument is the weight: num_weighf(INFINITY, 0) is 0, and num_weighf(0, INFINITY) is NaN. | num_weigh() says it for all three
-include/num.h | num_weighl | Multiply a long double by a weight, where a weight of 0 leaves the number out, as num_weigh() does. | Multiply a long double by a weight, where a weight of 0 leaves the number out. | it points to num_weigh(), which says why
-include/num.h | num_weighl | nothing | The usual product is NaN for infinity times 0. | num_weigh() says it for all three
-include/num.h | num_weighl | nothing | Here a weight of 0 gives 0 for every number, as a sum such as that of p * log(p) needs it. | num_weigh() says it for all three
-include/num.h | num_weighl | nothing | That holds for NaN too: a caller that has to notice one looks at the number itself. | num_weigh() says it for all three
-include/num.h | num_weighl | nothing | This 0 is never -0.0, also for a number below 0 and for a weight of -0.0. | num_weigh() says it for all three
-include/num.h | num_weighl | nothing | Only the second argument is the weight: num_weighl(INFINITY, 0) is 0, and num_weighl(0, INFINITY) is NaN. | num_weigh() says it for all three
-include/num.h | num_largestf | nothing | So one look at the result tells whether something is wrong with the values. num_find_largest() gives the place instead, and passes over NaN. | num_largest() says it for all three
-include/num.h | num_largestl | nothing | So one look at the result tells whether something is wrong with the values. num_find_largest() gives the place instead, and passes over NaN. | num_largest() says it for all three
-include/num.h | num_are_shiftedf | nothing | A function that writes its results into an array of the caller can refuse such a pair: a result would be written over a value that is still needed, or over one that the caller wants to keep. | num_are_shifted() says it for all three
-include/num.h | num_are_shiftedf | nothing | It compares the addresses one after the other, because C puts two addresses in an order only inside one array. | num_are_shifted() says it for all three
-include/num.h | num_are_shiftedf | nothing | So the time grows with the count. | num_are_shifted() says it for all three
-include/num.h | num_are_shiftedl | nothing | A function that writes its results into an array of the caller can refuse such a pair: a result would be written over a value that is still needed, or over one that the caller wants to keep. | num_are_shifted() says it for all three
-include/num.h | num_are_shiftedl | nothing | It compares the addresses one after the other, because C puts two addresses in an order only inside one array. | num_are_shifted() says it for all three
-include/num.h | num_are_shiftedl | nothing | So the time grows with the count. | num_are_shifted() says it for all three
+include/num_float.h | num_sumf | The sum is a double, because a float would lose too much of it for many values. | nothing | the sum is a double, because a float would lose too much of it
+include/num_float.h | num_sumf | @return double The sum; 0 when there are none. | @return float The sum; 0 when there are none. | the sum is a double, because a float would lose too much of it
+include/num_float.h | num_sumf | static inline double num_sumf(const float *values, size_t count) { | static inline float num_sumf(const float *values, size_t count) { | the sum is a double, because a float would lose too much of it
+include/num_float.h | num_sumf | double sum = 0.0; | float sum = 0.0F; | the sum is a double, because a float would lose too much of it
+include/num_float.h | num_sumf | sum = sum + (double)values[i]; | sum = sum + values[i]; | the sum is a double, because a float would lose too much of it
+include/num_float.h | num_weighf | Multiply a float by a weight, where a weight of 0 leaves the number out, as num_weigh() does. | Multiply a float by a weight, where a weight of 0 leaves the number out. | it points to num_weigh(), which says why
+include/num_float.h | num_weighf | nothing | The usual product is NaN for infinity times 0. | num_weigh() says it for all three
+include/num_float.h | num_weighf | nothing | Here a weight of 0 gives 0 for every number, as a sum such as that of p * log(p) needs it. | num_weigh() says it for all three
+include/num_float.h | num_weighf | nothing | That holds for NaN too: a caller that has to notice one looks at the number itself. | num_weigh() says it for all three
+include/num_float.h | num_weighf | nothing | This 0 is never -0.0, also for a number below 0 and for a weight of -0.0. | num_weigh() says it for all three
+include/num_float.h | num_weighf | nothing | Only the second argument is the weight: num_weighf(INFINITY, 0) is 0, and num_weighf(0, INFINITY) is NaN. | num_weigh() says it for all three
+include/num_long_double.h | num_weighl | Multiply a long double by a weight, where a weight of 0 leaves the number out, as num_weigh() does. | Multiply a long double by a weight, where a weight of 0 leaves the number out. | it points to num_weigh(), which says why
+include/num_long_double.h | num_weighl | nothing | The usual product is NaN for infinity times 0. | num_weigh() says it for all three
+include/num_long_double.h | num_weighl | nothing | Here a weight of 0 gives 0 for every number, as a sum such as that of p * log(p) needs it. | num_weigh() says it for all three
+include/num_long_double.h | num_weighl | nothing | That holds for NaN too: a caller that has to notice one looks at the number itself. | num_weigh() says it for all three
+include/num_long_double.h | num_weighl | nothing | This 0 is never -0.0, also for a number below 0 and for a weight of -0.0. | num_weigh() says it for all three
+include/num_long_double.h | num_weighl | nothing | Only the second argument is the weight: num_weighl(INFINITY, 0) is 0, and num_weighl(0, INFINITY) is NaN. | num_weigh() says it for all three
+include/num_float.h | num_largestf | nothing | So one look at the result tells whether something is wrong with the values. num_find_largest() gives the place instead, and passes over NaN. | num_largest() says it for all three
+include/num_long_double.h | num_largestl | nothing | So one look at the result tells whether something is wrong with the values. num_find_largest() gives the place instead, and passes over NaN. | num_largest() says it for all three
+include/num_float.h | num_are_shiftedf | nothing | A function that writes its results into an array of the caller can refuse such a pair: a result would be written over a value that is still needed, or over one that the caller wants to keep. | num_are_shifted() says it for all three
+include/num_float.h | num_are_shiftedf | nothing | It compares the addresses one after the other, because C puts two addresses in an order only inside one array. | num_are_shifted() says it for all three
+include/num_float.h | num_are_shiftedf | nothing | So the time grows with the count. | num_are_shifted() says it for all three
+include/num_long_double.h | num_are_shiftedl | nothing | A function that writes its results into an array of the caller can refuse such a pair: a result would be written over a value that is still needed, or over one that the caller wants to keep. | num_are_shifted() says it for all three
+include/num_long_double.h | num_are_shiftedl | nothing | It compares the addresses one after the other, because C puts two addresses in an order only inside one array. | num_are_shifted() says it for all three
+include/num_long_double.h | num_are_shiftedl | nothing | So the time grows with the count. | num_are_shifted() says it for all three

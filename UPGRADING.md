@@ -17,6 +17,10 @@ places:
 
 Here most programs need no change:
 
+- **The library is eight headers now.** `num.h` includes the five for `double`, so a program that
+  includes it finds them as before. Install all eight.
+- **The functions for `float` and `long double` need an `#include` of their own:** `num_float.h`
+  has those whose names end in `f`, and `num_long_double.h` those that end in `l`.
 - **A question gives a `bool`.** Its answer is `true` or `false`, which are 1 and 0. So
   `if (num_are_finite(values, count))` works as before, and so does a comparison with 0 or 1.
 - **`num_rotate_left64()` and `num_rotate_right32()` take a `size_t`** for how many places they
