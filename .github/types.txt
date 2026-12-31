@@ -18,6 +18,7 @@ include/num_long_double.h | num_weighl | nothing | That holds for NaN too: a cal
 include/num_long_double.h | num_weighl | nothing | This 0 is never -0.0, also for a number below 0 and for a weight of -0.0. | num_weigh() says it for all three
 include/num_long_double.h | num_weighl | nothing | Only the second argument is the weight: num_weighl(INFINITY, 0) is 0, and num_weighl(0, INFINITY) is NaN. | num_weigh() says it for all three
 include/num_float.h | num_largestf | nothing | So one look at the result tells whether something is wrong with the values. num_find_largest() gives the place instead, and passes over NaN. | num_largest() says it for all three
+include/num_float.h | num_largestf | float largest = (count > 0) ? values[0] : NAN; | float largest = (count > 0) ? values[0] : (float)NAN; | NAN is a float already
 include/num_long_double.h | num_largestl | nothing | So one look at the result tells whether something is wrong with the values. num_find_largest() gives the place instead, and passes over NaN. | num_largest() says it for all three
 include/num_float.h | num_are_shiftedf | nothing | A function that writes its results into an array of the caller can refuse such a pair: a result would be written over a value that is still needed, or over one that the caller wants to keep. | num_are_shifted() says it for all three
 include/num_float.h | num_are_shiftedf | nothing | It compares the addresses one after the other, because C puts two addresses in an order only inside one array. | num_are_shifted() says it for all three

@@ -109,13 +109,13 @@ static inline bool num_are_shiftedf(const float *first, const float *second, siz
  * @param const float *values
  *   The values.
  * @param size_t count
- *   How many there are, at least 1: without a value there is no largest one.
+ *   How many there are.
  *
  * @return float
- *   The largest value, or NaN.
+ *   The largest value; NaN when one is NaN, and when there are none.
  */
 static inline float num_largestf(const float *values, size_t count) {
-  float largest = values[0];
+  float largest = (count > 0) ? values[0] : NAN;
   for (size_t i = 1; i < count; i++) {
     // No value is above NaN, so NaN stays once it is there.
     if (values[i] > largest || isnan(values[i])) {

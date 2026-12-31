@@ -112,13 +112,13 @@ static inline bool num_are_shiftedl(const long double *first, const long double 
  * @param const long double *values
  *   The values.
  * @param size_t count
- *   How many there are, at least 1: without a value there is no largest one.
+ *   How many there are.
  *
  * @return long double
- *   The largest value, or NaN.
+ *   The largest value; NaN when one is NaN, and when there are none.
  */
 static inline long double num_largestl(const long double *values, size_t count) {
-  long double largest = values[0];
+  long double largest = (count > 0) ? values[0] : (long double)NAN;
   for (size_t i = 1; i < count; i++) {
     // No value is above NaN, so NaN stays once it is there.
     if (values[i] > largest || isnan(values[i])) {
