@@ -451,9 +451,13 @@ static int check_sums_of_products(void) {
   static const double first[] = {2.0, -3.0, 0.5, 9.0};
   static const double second[] = {4.0, 5.0, 8.0, 9.0};
   double sum = num_sum_products(0.0, first, second, 3);
+  double dot_product = num_dot_product(first, second, 3);
+  double no_product = num_dot_product(first, second, 0);
   double sum_from_start = num_sum_products(100.0, first, second, 3);
   double none = num_sum_products(100.0, first, second, 0);
   int failure_count = unit_test_value("num_sum_products(): three products", sum, -3.0, 0.0);
+  failure_count += unit_test_value("num_dot_product(): three products", dot_product, -3.0, 0.0);
+  failure_count += unit_test_value("num_dot_product(): no product", no_product, 0.0, 0.0);
   failure_count += unit_test_value("num_sum_products(): a start value", sum_from_start, 97.0, 0.0);
   failure_count += unit_test_value("num_sum_products(): no product", none, 100.0, 0.0);
 
@@ -730,13 +734,14 @@ static int check_missing_answers(void) {
 static int check_missing_numbers(void) {
   bool are_sums_zero = num_sum(NULL, 0) == 0.0 && num_sumf(NULL, 0) == 0.0 && num_suml(NULL, 0) == 0.0L;
   bool are_starts_left = num_sum_products(3.0, NULL, NULL, 0) == 3.0 && num_subtract_products(3.0, NULL, NULL, 0) == 3.0;
+  double dot_product = num_dot_product(NULL, NULL, 0);
   double mean = num_mean(NULL, 0);
   double largest = num_largest(NULL, 0);
   float largestf = num_largestf(NULL, 0);
   long double largestl = num_largestl(NULL, 0);
   bool are_largest_missing = isnan(largest) && isnan(largestf) && isnan(largestl);
   bool has_no_mean = isnan(mean);
-  int failure_count = unit_test_report("NULL for no values", are_sums_zero, "the sum is 0");
+  int failure_count = unit_test_report("NULL for no values", are_sums_zero && dot_product == 0.0, "the sum is 0");
   failure_count += unit_test_report("NULL for no values", are_starts_left, "the start of a sum stays");
   failure_count += unit_test_report("NULL for no values", are_largest_missing, "there is no largest value");
   return failure_count + unit_test_report("NULL for no values", has_no_mean, "there is no mean");

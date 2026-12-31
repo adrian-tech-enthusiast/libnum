@@ -76,6 +76,24 @@ static void fill(const double *first, const double *second, double *results, siz
 }
 
 /**
+ * Set the results to 0: a step_function.
+ *
+ * @param const double *first
+ *   Not used.
+ * @param const double *second
+ *   Not used.
+ * @param double *results
+ *   The array.
+ * @param size_t count
+ *   How many values it has.
+ */
+static void clear(const double *first, const double *second, double *results, size_t count) {
+  (void)first;
+  (void)second;
+  num_clear(results, count);
+}
+
+/**
  * Copy the first array: a step_function.
  *
  * @param const double *first
@@ -161,6 +179,26 @@ static double give_factor(double first, double second, double before) {
   (void)second;
   (void)before;
   return FACTOR;
+}
+
+/**
+ * Give 0: a value_function.
+ *
+ * @param double first
+ *   Not used.
+ * @param double second
+ *   Not used.
+ * @param double before
+ *   Not used.
+ *
+ * @return double
+ *   0.
+ */
+static double give_zero(double first, double second, double before) {
+  (void)first;
+  (void)second;
+  (void)before;
+  return 0.0;
 }
 
 /**
@@ -325,6 +363,7 @@ struct step_case {
  */
 static const struct step_case step_cases[] = {
   {"num_fill()", fill, give_factor},
+  {"num_clear()", clear, give_zero},
   {"num_copy()", copy, give_first},
   {"num_add()", num_add, add_values},
   {"num_subtract()", num_subtract, subtract_values},

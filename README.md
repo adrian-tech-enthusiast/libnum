@@ -96,7 +96,7 @@ int main(void) {
   if (!num_are_finite(scores, count) || !num_is_finite_positive(weight_sum)) {
     return 1;
   }
-  double weighted_sum = num_sum_products(0.0, weights, scores, count);
+  double weighted_sum = num_dot_product(weights, scores, count);
   size_t best = num_find_largest(scores, count);
   printf("mean: %.3f\n", weighted_sum / weight_sum);
   printf("best: score %zu\n", best + 1);
@@ -188,6 +188,7 @@ different lengths have a count each:
 | `double num_sum(const double *values, size_t count)`, `num_sumf()`, `num_suml()` | the sum; the one of floats is a `double` |
 | `double num_mean(const double *values, size_t count)` | the sum, divided by how many values there are; NaN without a value |
 | `double num_sum_products(double start, const double *first, const double *second, size_t count)` | the start value and the products of two arrays, added up |
+| `double num_dot_product(const double *first, const double *second, size_t count)` | the same without a start value |
 | `double num_subtract_products(double start, const double *first, const double *second, size_t count)` | the start value less the products of two arrays, one after the other |
 
 **Steps with arrays.** A single number comes first, then what is read, then the place for the
@@ -196,6 +197,7 @@ results, and the count is the last argument:
 | Function | What it does with each value |
 |---|---|
 | `void num_fill(double value, double *values_out, size_t count)` | sets it to one number |
+| `void num_clear(double *values_out, size_t count)` | sets it to 0 |
 | `void num_fill_places(size_t *places_out, size_t count)` | writes its own place into it: 0, 1, 2 and so on, for an order to shuffle or sort, or a pool to draw from |
 | `void num_copy(const double *source, double *copies_out, size_t count)` | copies it, also when the arrays share a part |
 | `void num_add(const double *first, const double *second, double *sums_out, size_t count)` | first + second |
@@ -217,12 +219,14 @@ results, and the count is the last argument:
 ## How it is built
 
 Each header has one subject, and includes the ones that it needs: `num_array.h` needs `num_check.h`,
-and `num_rows.h` needs `num_array.h`. Most functions stand alone. Seven call another one:
+and `num_rows.h` needs `num_array.h`. Most functions stand alone. Nine call another one:
 `num_are_probabilities()` asks `num_is_probability()` for each value, and so do its forms for
 `float` and `long double` with theirs. `num_are_finite_non_negative()` asks
 `num_is_finite_non_negative()`. `num_mean()` begins with `num_sum()`, and `num_has_same_sizes()`
-compares two answers of `num_count_size()`. `num_add_multiples()` calls `num_add_multiple()` for a
-single row, and for the rows that are left behind the last four.
+compares two answers of `num_count_size()`. `num_clear()` calls `num_fill()` with 0, and
+`num_dot_product()` calls `num_sum_products()` in the same way.
+`num_add_multiples()` calls `num_add_multiple()` for a single row, and for the rows that are left
+behind the last four.
 
 `num_add_multiples()` is the only one with parts of its own, whose names begin with
 `num_internal_`. It cuts the sums into blocks of 16, one of 8, and those that are left. A block is
