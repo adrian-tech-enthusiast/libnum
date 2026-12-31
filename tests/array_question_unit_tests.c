@@ -179,7 +179,7 @@ static int check_arrays(void) {
     const struct array_case *test = &array_cases[i];
     bool are_finite = num_are_finite(test->values, test->count);
     bool are_non_negative = num_are_finite_non_negative(test->values, test->count);
-    bool are_within = num_are_within(test->values, SIZE_LIMIT, test->count);
+    bool are_within = num_are_within(SIZE_LIMIT, test->values, test->count);
     bool are_probabilities = num_are_probabilities(test->values, test->count);
     bool has_nan = num_has_nan(test->values, test->count);
     size_t largest = num_find_largest(test->values, test->count);
@@ -252,10 +252,10 @@ static int check_limits(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(limit_cases) / sizeof(limit_cases[0]); i++) {
     const struct limit_case *test = &limit_cases[i];
-    bool holds_zero = num_are_within(zero, test->limit, 1);
-    bool holds_infinities = num_are_within(infinities, test->limit, 2);
-    bool holds_no_number = num_are_within(no_number, test->limit, 1);
-    bool holds_nothing = num_are_within(no_number, test->limit, 0);
+    bool holds_zero = num_are_within(test->limit, zero, 1);
+    bool holds_infinities = num_are_within(test->limit, infinities, 2);
+    bool holds_no_number = num_are_within(test->limit, no_number, 1);
+    bool holds_nothing = num_are_within(test->limit, no_number, 0);
     failure_count += unit_test_report("num_are_within()", holds_zero == test->holds_zero && holds_infinities == test->holds_infinities, test->name);
     failure_count += unit_test_report("num_are_within(), a NaN and no value", !holds_no_number && holds_nothing, test->name);
   }
@@ -710,7 +710,7 @@ static int check_shifted_arrays(void) {
  *   The number of failures.
  */
 static int check_missing_answers(void) {
-  bool are_right = num_are_finite(NULL, 0) && num_are_finite_non_negative(NULL, 0) && num_are_within(NULL, SIZE_LIMIT, 0);
+  bool are_right = num_are_finite(NULL, 0) && num_are_finite_non_negative(NULL, 0) && num_are_within(SIZE_LIMIT, NULL, 0);
   bool are_probabilities = num_are_probabilities(NULL, 0) && num_are_probabilitiesf(NULL, 0) && num_are_probabilitiesl(NULL, 0);
   bool are_shifted = num_are_shifted(NULL, NULL, 0) || num_are_shiftedf(NULL, NULL, 0) || num_are_shiftedl(NULL, NULL, 0);
   size_t largest = num_find_largest(NULL, 0);

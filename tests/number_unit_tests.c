@@ -514,7 +514,7 @@ static int check_lines(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(line_cases) / sizeof(line_cases[0]); i++) {
     const struct line_case *test = &line_cases[i];
-    double value = num_interpolate(&test->first, &test->second, test->place);
+    double value = num_interpolate(test->place, &test->first, &test->second);
     bool is_right = unit_test_is_same_number(value, test->value);
     failure_count += unit_test_report("num_interpolate()", is_right, test->name);
   }
