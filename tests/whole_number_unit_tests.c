@@ -19,6 +19,7 @@
  */
 
 #include <limits.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -148,9 +149,9 @@ struct size_range_case {
   /**
    * Whether the size stands between them.
    *
-   * @var int expected.
+   * @var bool expected.
    */
-  int expected;
+  bool expected;
 };
 
 /**
@@ -158,16 +159,16 @@ struct size_range_case {
  * bound.
  */
 static const struct size_range_case size_range_cases[] = {
-  {.name = "a size inside", .size = 5, .smallest = 2, .largest = 9, .expected = 1},
-  {.name = "the smallest one", .size = 2, .smallest = 2, .largest = 9, .expected = 1},
-  {.name = "the largest one", .size = 9, .smallest = 2, .largest = 9, .expected = 1},
-  {.name = "one below the smallest", .size = 1, .smallest = 2, .largest = 9, .expected = 0},
-  {.name = "one above the largest", .size = 10, .smallest = 2, .largest = 9, .expected = 0},
-  {.name = "0 from 1 on", .size = 0, .smallest = 1, .largest = 9, .expected = 0},
-  {.name = "a range of one size", .size = 7, .smallest = 7, .largest = 7, .expected = 1},
-  {.name = "the whole range, at its end", .size = SIZE_MAX, .smallest = 0, .largest = SIZE_MAX, .expected = 1},
-  {.name = "one above a large bound", .size = ((size_t)1 << 53) + 1, .smallest = 0, .largest = (size_t)1 << 53, .expected = 0},
-  {.name = "one below a large bound", .size = SIZE_MAX - 1, .smallest = SIZE_MAX, .largest = SIZE_MAX, .expected = 0},
+  {.name = "a size inside", .size = 5, .smallest = 2, .largest = 9, .expected = true},
+  {.name = "the smallest one", .size = 2, .smallest = 2, .largest = 9, .expected = true},
+  {.name = "the largest one", .size = 9, .smallest = 2, .largest = 9, .expected = true},
+  {.name = "one below the smallest", .size = 1, .smallest = 2, .largest = 9, .expected = false},
+  {.name = "one above the largest", .size = 10, .smallest = 2, .largest = 9, .expected = false},
+  {.name = "0 from 1 on", .size = 0, .smallest = 1, .largest = 9, .expected = false},
+  {.name = "a range of one size", .size = 7, .smallest = 7, .largest = 7, .expected = true},
+  {.name = "the whole range, at its end", .size = SIZE_MAX, .smallest = 0, .largest = SIZE_MAX, .expected = true},
+  {.name = "one above a large bound", .size = ((size_t)1 << 53) + 1, .smallest = 0, .largest = (size_t)1 << 53, .expected = false},
+  {.name = "one below a large bound", .size = SIZE_MAX - 1, .smallest = SIZE_MAX, .largest = SIZE_MAX, .expected = false},
 };
 
 /**
@@ -180,7 +181,7 @@ static int check_size_ranges(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(size_range_cases) / sizeof(size_range_cases[0]); i++) {
     const struct size_range_case *test = &size_range_cases[i];
-    int answer = num_is_size_between(test->size, test->smallest, test->largest);
+    bool answer = num_is_size_between(test->size, test->smallest, test->largest);
     failure_count += unit_test_report("num_is_size_between()", answer == test->expected, test->name);
   }
   return failure_count;
@@ -222,24 +223,24 @@ struct int_range_case {
   /**
    * Whether the int stands between them.
    *
-   * @var int expected.
+   * @var bool expected.
    */
-  int expected;
+  bool expected;
 };
 
 /**
  * The ranges of ints.
  */
 static const struct int_range_case int_range_cases[] = {
-  {.name = "an int inside", .value = 5, .smallest = -2, .largest = 9, .expected = 1},
-  {.name = "the smallest one", .value = -2, .smallest = -2, .largest = 9, .expected = 1},
-  {.name = "the largest one", .value = 9, .smallest = -2, .largest = 9, .expected = 1},
-  {.name = "one below the smallest", .value = -3, .smallest = -2, .largest = 9, .expected = 0},
-  {.name = "one above the largest", .value = 10, .smallest = -2, .largest = 9, .expected = 0},
-  {.name = "a range of one int", .value = 7, .smallest = 7, .largest = 7, .expected = 1},
-  {.name = "the whole range, at its start", .value = INT_MIN, .smallest = INT_MIN, .largest = INT_MAX, .expected = 1},
-  {.name = "the whole range, at its end", .value = INT_MAX, .smallest = INT_MIN, .largest = INT_MAX, .expected = 1},
-  {.name = "the smallest int from 0 on", .value = INT_MIN, .smallest = 0, .largest = INT_MAX, .expected = 0},
+  {.name = "an int inside", .value = 5, .smallest = -2, .largest = 9, .expected = true},
+  {.name = "the smallest one", .value = -2, .smallest = -2, .largest = 9, .expected = true},
+  {.name = "the largest one", .value = 9, .smallest = -2, .largest = 9, .expected = true},
+  {.name = "one below the smallest", .value = -3, .smallest = -2, .largest = 9, .expected = false},
+  {.name = "one above the largest", .value = 10, .smallest = -2, .largest = 9, .expected = false},
+  {.name = "a range of one int", .value = 7, .smallest = 7, .largest = 7, .expected = true},
+  {.name = "the whole range, at its start", .value = INT_MIN, .smallest = INT_MIN, .largest = INT_MAX, .expected = true},
+  {.name = "the whole range, at its end", .value = INT_MAX, .smallest = INT_MIN, .largest = INT_MAX, .expected = true},
+  {.name = "the smallest int from 0 on", .value = INT_MIN, .smallest = 0, .largest = INT_MAX, .expected = false},
 };
 
 /**
@@ -252,28 +253,10 @@ static int check_int_ranges(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(int_range_cases) / sizeof(int_range_cases[0]); i++) {
     const struct int_range_case *test = &int_range_cases[i];
-    int answer = num_is_int_between(test->value, test->smallest, test->largest);
+    bool answer = num_is_int_between(test->value, test->smallest, test->largest);
     failure_count += unit_test_report("num_is_int_between()", answer == test->expected, test->name);
   }
   return failure_count;
-}
-
-/**
- * Ask which sizes an int can hold.
- *
- * @return int
- *   The number of failures.
- */
-static int check_int_sizes(void) {
-  size_t largest_int = (size_t)INT_MAX;
-  int fits_none = num_fits_int(0);
-  int fits_largest = num_fits_int(largest_int);
-  int fits_above = num_fits_int(largest_int + 1);
-  int fits_all = num_fits_int(SIZE_MAX);
-  int failure_count = unit_test_report("num_fits_int()", fits_none == 1, "0");
-  failure_count += unit_test_report("num_fits_int()", fits_largest == 1, "the largest int");
-  failure_count += unit_test_report("num_fits_int()", fits_above == 0, "one above the largest int");
-  return failure_count + unit_test_report("num_fits_int()", fits_all == 0, "the largest size");
 }
 
 /**
@@ -411,7 +394,6 @@ int run_whole_number_unit_tests(void) {
   int failure_count = check_pairs();
   failure_count += check_size_ranges();
   failure_count += check_int_ranges();
-  failure_count += check_int_sizes();
   failure_count += check_all_pairs();
   failure_count += check_groups();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;

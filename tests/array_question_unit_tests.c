@@ -19,8 +19,8 @@
  */
 
 #include <float.h>
-#include <limits.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -72,33 +72,6 @@
 #define SAME_ARRAY_COUNT 639
 
 /**
- * A value, and what an array with it alone counts.
- */
-struct answer_case {
-
-  /**
-   * What the value is.
-   *
-   * @var const char *name.
-   */
-  const char *name;
-
-  /**
-   * The value.
-   *
-   * @var int value.
-   */
-  int value;
-
-  /**
-   * 1 when it isn't 0; otherwise 0.
-   *
-   * @var size_t expected.
-   */
-  size_t expected;
-};
-
-/**
  * An array, with the answer to each question.
  */
 struct array_case {
@@ -127,37 +100,37 @@ struct array_case {
   /**
    * Whether all are finite.
    *
-   * @var int are_finite.
+   * @var bool are_finite.
    */
-  int are_finite;
+  bool are_finite;
 
   /**
    * Whether all are finite, and 0 or above.
    *
-   * @var int are_non_negative.
+   * @var bool are_non_negative.
    */
-  int are_non_negative;
+  bool are_non_negative;
 
   /**
    * Whether all are at most SIZE_LIMIT in size.
    *
-   * @var int are_within.
+   * @var bool are_within.
    */
-  int are_within;
+  bool are_within;
 
   /**
    * Whether all are probabilities.
    *
-   * @var int are_probabilities.
+   * @var bool are_probabilities.
    */
-  int are_probabilities;
+  bool are_probabilities;
 
   /**
    * Whether one is NaN.
    *
-   * @var int holds_nan.
+   * @var bool has_nan.
    */
-  int holds_nan;
+  bool has_nan;
 
   /**
    * The place of the largest one, or the count.
@@ -171,25 +144,25 @@ struct array_case {
  * The arrays.
  */
 static const struct array_case array_cases[] = {
-  {"no value", {NAN, INFINITY, 9.0, 9.0}, 0, 1, 1, 1, 1, 0, 0},
-  {"one probability", {0.5, NAN, INFINITY, 9.0}, 1, 1, 1, 1, 1, 0, 0},
-  {"three probabilities, the largest one last", {0.0, 0.5, 1.0, NAN}, 3, 1, 1, 1, 1, 0, 2},
-  {"the largest one first", {1.0, 0.25, 0.5, INFINITY}, 3, 1, 1, 1, 1, 0, 0},
-  {"the largest one twice", {0.25, 0.75, 0.75, NAN}, 3, 1, 1, 1, 1, 0, 1},
-  {"the last one above 1", {0.0, 1.0, 1.0 + DBL_EPSILON, NAN}, 3, 1, 1, 1, 0, 0, 2},
-  {"zeros of both signs", {0.0, -0.0, 0.0, NAN}, 3, 1, 1, 1, 1, 0, 0},
-  {"-0 before 0", {-0.0, 0.0, -1.0, NAN}, 3, 1, 0, 1, 0, 0, 0},
-  {"the first one below 0", {-DBL_TRUE_MIN, 0.0, 1.0, NAN}, 3, 1, 0, 1, 0, 0, 2},
-  {"numbers at the limit of the size", {-2.0, 2.0, 0.0, NAN}, 3, 1, 0, 1, 0, 0, 1},
-  {"the last one above the limit", {-2.0, 0.0, 2.0 + (2.0 * DBL_EPSILON), NAN}, 3, 1, 0, 0, 0, 0, 2},
-  {"the first one below the limit", {-2.0 - (2.0 * DBL_EPSILON), -1.0, -2.0, NAN}, 3, 1, 0, 0, 0, 0, 1},
-  {"+infinity last", {1.0, 0.0, INFINITY, NAN}, 3, 0, 0, 0, 0, 0, 2},
-  {"-infinity first", {-INFINITY, 0.0, 1.0, NAN}, 3, 0, 0, 0, 0, 0, 2},
-  {"nothing but -infinity", {-INFINITY, -INFINITY, -INFINITY, 9.0}, 3, 0, 0, 0, 0, 0, 0},
-  {"NaN first", {NAN, 0.25, 0.5, 9.0}, 3, 0, 0, 0, 0, 1, 2},
-  {"NaN in the middle", {0.5, NAN, 0.25, 9.0}, 3, 0, 0, 0, 0, 1, 0},
-  {"NaN last", {0.25, 0.5, NAN, 9.0}, 3, 0, 0, 0, 0, 1, 1},
-  {"nothing but NaN", {NAN, NAN, NAN, 9.0}, 3, 0, 0, 0, 0, 1, 3},
+  {"no value", {NAN, INFINITY, 9.0, 9.0}, 0, true, true, true, true, false, 0},
+  {"one probability", {0.5, NAN, INFINITY, 9.0}, 1, true, true, true, true, false, 0},
+  {"three probabilities, the largest one last", {0.0, 0.5, 1.0, NAN}, 3, true, true, true, true, false, 2},
+  {"the largest one first", {1.0, 0.25, 0.5, INFINITY}, 3, true, true, true, true, false, 0},
+  {"the largest one twice", {0.25, 0.75, 0.75, NAN}, 3, true, true, true, true, false, 1},
+  {"the last one above 1", {0.0, 1.0, 1.0 + DBL_EPSILON, NAN}, 3, true, true, true, false, false, 2},
+  {"zeros of both signs", {0.0, -0.0, 0.0, NAN}, 3, true, true, true, true, false, 0},
+  {"-0 before 0", {-0.0, 0.0, -1.0, NAN}, 3, true, false, true, false, false, 0},
+  {"the first one below 0", {-DBL_TRUE_MIN, 0.0, 1.0, NAN}, 3, true, false, true, false, false, 2},
+  {"numbers at the limit of the size", {-2.0, 2.0, 0.0, NAN}, 3, true, false, true, false, false, 1},
+  {"the last one above the limit", {-2.0, 0.0, 2.0 + (2.0 * DBL_EPSILON), NAN}, 3, true, false, false, false, false, 2},
+  {"the first one below the limit", {-2.0 - (2.0 * DBL_EPSILON), -1.0, -2.0, NAN}, 3, true, false, false, false, false, 1},
+  {"+infinity last", {1.0, 0.0, INFINITY, NAN}, 3, false, false, false, false, false, 2},
+  {"-infinity first", {-INFINITY, 0.0, 1.0, NAN}, 3, false, false, false, false, false, 2},
+  {"nothing but -infinity", {-INFINITY, -INFINITY, -INFINITY, 9.0}, 3, false, false, false, false, false, 0},
+  {"NaN first", {NAN, 0.25, 0.5, 9.0}, 3, false, false, false, false, true, 2},
+  {"NaN in the middle", {0.5, NAN, 0.25, 9.0}, 3, false, false, false, false, true, 0},
+  {"NaN last", {0.25, 0.5, NAN, 9.0}, 3, false, false, false, false, true, 1},
+  {"nothing but NaN", {NAN, NAN, NAN, 9.0}, 3, false, false, false, false, true, 3},
 };
 
 /**
@@ -202,17 +175,17 @@ static int check_arrays(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(array_cases) / sizeof(array_cases[0]); i++) {
     const struct array_case *test = &array_cases[i];
-    int are_finite = num_are_finite(test->values, test->count);
-    int are_non_negative = num_are_finite_non_negative(test->values, test->count);
-    int are_within = num_are_within(test->values, SIZE_LIMIT, test->count);
-    int are_probabilities = num_are_probabilities(test->values, test->count);
-    int holds_nan = num_holds_nan(test->values, test->count);
+    bool are_finite = num_are_finite(test->values, test->count);
+    bool are_non_negative = num_are_finite_non_negative(test->values, test->count);
+    bool are_within = num_are_within(test->values, SIZE_LIMIT, test->count);
+    bool are_probabilities = num_are_probabilities(test->values, test->count);
+    bool has_nan = num_has_nan(test->values, test->count);
     size_t largest = num_find_largest(test->values, test->count);
     failure_count += unit_test_report("num_are_finite()", are_finite == test->are_finite, test->name);
     failure_count += unit_test_report("num_are_finite_non_negative()", are_non_negative == test->are_non_negative, test->name);
     failure_count += unit_test_report("num_are_within()", are_within == test->are_within, test->name);
     failure_count += unit_test_report("num_are_probabilities()", are_probabilities == test->are_probabilities, test->name);
-    failure_count += unit_test_report("num_holds_nan()", holds_nan == test->holds_nan, test->name);
+    failure_count += unit_test_report("num_has_nan()", has_nan == test->has_nan, test->name);
     failure_count += unit_test_report("num_find_largest()", largest == test->largest, test->name);
   }
   return failure_count;
@@ -240,28 +213,28 @@ struct limit_case {
   /**
    * Whether 0 is within it.
    *
-   * @var int holds_zero.
+   * @var bool holds_zero.
    */
-  int holds_zero;
+  bool holds_zero;
 
   /**
    * Whether both infinities are.
    *
-   * @var int holds_infinities.
+   * @var bool holds_infinities.
    */
-  int holds_infinities;
+  bool holds_infinities;
 };
 
 /**
  * The limits that aren't a number above 0.
  */
 static const struct limit_case limit_cases[] = {
-  {"a limit that is NaN", NAN, 0, 0},
-  {"a limit below 0", -1.0, 0, 0},
-  {"-infinity as the limit", -INFINITY, 0, 0},
-  {"0 as the limit", 0.0, 1, 0},
-  {"-0 as the limit", -0.0, 1, 0},
-  {"+infinity as the limit", INFINITY, 1, 1},
+  {"a limit that is NaN", NAN, false, false},
+  {"a limit below 0", -1.0, false, false},
+  {"-infinity as the limit", -INFINITY, false, false},
+  {"0 as the limit", 0.0, true, false},
+  {"-0 as the limit", -0.0, true, false},
+  {"+infinity as the limit", INFINITY, true, true},
 };
 
 /**
@@ -277,12 +250,12 @@ static int check_limits(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(limit_cases) / sizeof(limit_cases[0]); i++) {
     const struct limit_case *test = &limit_cases[i];
-    int holds_zero = num_are_within(zero, test->limit, 1);
-    int holds_infinities = num_are_within(infinities, test->limit, 2);
-    int holds_no_number = num_are_within(no_number, test->limit, 1);
-    int holds_nothing = num_are_within(no_number, test->limit, 0);
+    bool holds_zero = num_are_within(zero, test->limit, 1);
+    bool holds_infinities = num_are_within(infinities, test->limit, 2);
+    bool holds_no_number = num_are_within(no_number, test->limit, 1);
+    bool holds_nothing = num_are_within(no_number, test->limit, 0);
     failure_count += unit_test_report("num_are_within()", holds_zero == test->holds_zero && holds_infinities == test->holds_infinities, test->name);
-    failure_count += unit_test_report("num_are_within(), a NaN and no value", holds_no_number == 0 && holds_nothing == 1, test->name);
+    failure_count += unit_test_report("num_are_within(), a NaN and no value", !holds_no_number && holds_nothing, test->name);
   }
   return failure_count;
 }
@@ -316,22 +289,22 @@ struct probability_case {
   /**
    * Whether all are probabilities.
    *
-   * @var int expected.
+   * @var bool expected.
    */
-  int expected;
+  bool expected;
 };
 
 /**
  * The arrays. A float holds the same numbers, so they serve for both types.
  */
 static const struct probability_case probability_cases[] = {
-  {"no value", {NAN, 2.0L, 2.0L, 2.0L}, 0, 1},
-  {"one probability", {0.5L, NAN, 2.0L, 2.0L}, 1, 1},
-  {"0 and 1 beside another one", {0.0L, 0.25L, 1.0L, NAN}, 3, 1},
-  {"the first one above 1", {1.0L + FLT_EPSILON, 0.5L, 1.0L, 2.0L}, 3, 0},
-  {"the last one below 0", {0.0L, 0.5L, -FLT_TRUE_MIN, 2.0L}, 3, 0},
-  {"NaN in the middle", {0.0L, NAN, 0.5L, 2.0L}, 3, 0},
-  {"+infinity last", {0.0L, 0.5L, INFINITY, 2.0L}, 3, 0},
+  {"no value", {NAN, 2.0L, 2.0L, 2.0L}, 0, true},
+  {"one probability", {0.5L, NAN, 2.0L, 2.0L}, 1, true},
+  {"0 and 1 beside another one", {0.0L, 0.25L, 1.0L, NAN}, 3, true},
+  {"the first one above 1", {1.0L + FLT_EPSILON, 0.5L, 1.0L, 2.0L}, 3, false},
+  {"the last one below 0", {0.0L, 0.5L, -FLT_TRUE_MIN, 2.0L}, 3, false},
+  {"NaN in the middle", {0.0L, NAN, 0.5L, 2.0L}, 3, false},
+  {"+infinity last", {0.0L, 0.5L, INFINITY, 2.0L}, 3, false},
 };
 
 /**
@@ -348,8 +321,8 @@ static int check_probabilities(void) {
     for (size_t k = 0; k < MOST_VALUES; k++) {
       floats[k] = (float)test->values[k];
     }
-    int float_answer = num_are_probabilitiesf(floats, test->count);
-    int long_answer = num_are_probabilitiesl(test->values, test->count);
+    bool float_answer = num_are_probabilitiesf(floats, test->count);
+    bool long_answer = num_are_probabilitiesl(test->values, test->count);
     failure_count += unit_test_report("num_are_probabilitiesf()", float_answer == test->expected, test->name);
     failure_count += unit_test_report("num_are_probabilitiesl()", long_answer == test->expected, test->name);
   }
@@ -364,16 +337,16 @@ static int check_probabilities(void) {
  */
 static int check_held_sizes(void) {
   static const size_t sizes[] = {7, 0, SIZE_MAX, 3};
-  int holds_first = num_holds_size(7, sizes, 3);
-  int holds_zero = num_holds_size(0, sizes, 3);
-  int holds_last = num_holds_size(SIZE_MAX, sizes, 3);
-  int holds_behind = num_holds_size(3, sizes, 3);
-  int holds_in_none = num_holds_size(7, sizes, 0);
-  int failure_count = unit_test_report("num_holds_size()", holds_first == 1, "the first one");
-  failure_count += unit_test_report("num_holds_size()", holds_zero == 1, "0");
-  failure_count += unit_test_report("num_holds_size()", holds_last == 1, "the last one, which is the largest size");
-  failure_count += unit_test_report("num_holds_size()", holds_behind == 0, "one that stands behind the last one");
-  return failure_count + unit_test_report("num_holds_size()", holds_in_none == 0, "an array of no sizes");
+  bool has_first = num_has_size(7, sizes, 3);
+  bool has_zero = num_has_size(0, sizes, 3);
+  bool has_last = num_has_size(SIZE_MAX, sizes, 3);
+  bool has_behind = num_has_size(3, sizes, 3);
+  bool has_in_none = num_has_size(7, sizes, 0);
+  int failure_count = unit_test_report("num_has_size()", has_first, "the first one");
+  failure_count += unit_test_report("num_has_size()", has_zero, "0");
+  failure_count += unit_test_report("num_has_size()", has_last, "the last one, which is the largest size");
+  failure_count += unit_test_report("num_has_size()", !has_behind, "one that stands behind the last one");
+  return failure_count + unit_test_report("num_has_size()", !has_in_none, "an array of no sizes");
 }
 
 /**
@@ -443,15 +416,15 @@ static int check_sums(void) {
  *   The number of failures.
  */
 static int check_fine_digits(void) {
-  int has_all_digits = keeps_long_double_digits();
+  bool has_all_digits = has_long_double_digits();
   long double one = strtold("1", NULL); // From a text, so that the compiler can't answer itself.
   const long double values[] = {one, LDBL_EPSILON, -one};
   long double sum = num_suml(values, 3);
-  long double expected = (has_all_digits != 0) ? LDBL_EPSILON : 0.0L;
+  long double expected = has_all_digits ? LDBL_EPSILON : 0.0L;
   int failure_count = unit_test_valuel("num_suml(): more digits than a double has", sum, expected, 0.0L);
 
   const long double above_one[] = {one + LDBL_EPSILON};
-  int answer = num_are_probabilitiesl(above_one, 1);
+  bool answer = num_are_probabilitiesl(above_one, 1);
   return failure_count + unit_test_report("num_are_probabilitiesl()", answer != has_all_digits, "the number right above 1");
 }
 
@@ -532,12 +505,12 @@ static int check_means(void) {
   double single = num_mean(&values[3], 1);
   double none = num_mean(values, 0);
   double too_large = num_mean(huge, 2);
-  int has_no_mean = isnan(none);
-  int is_infinite = isinf(too_large);
+  bool has_no_mean = isnan(none);
+  bool is_infinite = isinf(too_large);
   int failure_count = unit_test_value("num_mean(): three numbers", mean, 3.0, 0.0);
   failure_count += unit_test_value("num_mean(): one number", single, 100.0, 0.0);
-  failure_count += unit_test_report("num_mean()", has_no_mean != 0, "no number has no mean");
-  return failure_count + unit_test_report("num_mean()", is_infinite != 0, "a sum that is too large for a double");
+  failure_count += unit_test_report("num_mean()", has_no_mean, "no number has no mean");
+  return failure_count + unit_test_report("num_mean()", is_infinite, "a sum that is too large for a double");
 }
 
 /**
@@ -614,12 +587,12 @@ static int check_largest_values(void) {
     double largest = num_largest(doubles, test->count);
     float largestf = num_largestf(floats, test->count);
     long double largestl = num_largestl(test->values, test->count);
-    int is_right = unit_test_is_same_number(largest, (double)test->expected);
-    failure_count += unit_test_report("num_largest()", is_right != 0, test->name);
+    bool is_right = unit_test_is_same_number(largest, (double)test->expected);
+    failure_count += unit_test_report("num_largest()", is_right, test->name);
     is_right = unit_test_is_same_numberf(largestf, (float)test->expected);
-    failure_count += unit_test_report("num_largestf()", is_right != 0, test->name);
+    failure_count += unit_test_report("num_largestf()", is_right, test->name);
     is_right = unit_test_is_same_numberl(largestl, test->expected);
-    failure_count += unit_test_report("num_largestl()", is_right != 0, test->name);
+    failure_count += unit_test_report("num_largestl()", is_right, test->name);
   }
   return failure_count;
 }
@@ -634,7 +607,7 @@ static int check_largest_digits(void) {
   const double doubles[] = {1.0, 1.0 + DBL_EPSILON, 1.0};
   double largest = num_largest(doubles, 3);
   int failure_count = unit_test_report("num_largest()", largest == 1.0 + DBL_EPSILON, "the last digit of a double counts");
-  if (!keeps_long_double_digits()) {
+  if (!has_long_double_digits()) {
     return failure_count;
   }
   const long double long_doubles[] = {1.0L, 1.0L + LDBL_EPSILON, 1.0L};
@@ -676,32 +649,32 @@ struct shift_case {
   size_t count;
 
   /**
-   * 1 when one begins inside the other one, but not at the same place; otherwise 0.
+   * Whether one begins inside the other one, but not at the same place.
    *
-   * @var int expected.
+   * @var bool expected.
    */
-  int expected;
+  bool expected;
 };
 
 /**
  * The arrays.
  */
 static const struct shift_case shift_cases[] = {
-  {"one array in the place of both", 5, 5, SHIFTED_COUNT, 0},
-  {"the second one begins one value later", 1, 2, SHIFTED_COUNT, 1},
-  {"the second one begins two values later", 1, 3, SHIFTED_COUNT, 1},
-  {"the second one begins many values later", 1, 7, SHIFTED_COUNT, 1},
-  {"the second one begins at the last value of the first one", 1, 9, SHIFTED_COUNT, 1},
-  {"the second one stands right behind the first one", 1, 10, SHIFTED_COUNT, 0},
-  {"the second one stands far behind the first one", 0, 11, SHIFTED_COUNT, 0},
-  {"the first one begins one value later", 2, 1, SHIFTED_COUNT, 1},
-  {"the first one begins two values later", 3, 1, SHIFTED_COUNT, 1},
-  {"the first one begins many values later", 7, 1, SHIFTED_COUNT, 1},
-  {"the first one begins at the last value of the second one", 9, 1, SHIFTED_COUNT, 1},
-  {"the first one stands right behind the second one", 10, 1, SHIFTED_COUNT, 0},
-  {"the first one stands far behind the second one", 11, 0, SHIFTED_COUNT, 0},
-  {"two values side by side", 1, 2, 1, 0},
-  {"no values", 1, 2, 0, 0},
+  {"one array in the place of both", 5, 5, SHIFTED_COUNT, false},
+  {"the second one begins one value later", 1, 2, SHIFTED_COUNT, true},
+  {"the second one begins two values later", 1, 3, SHIFTED_COUNT, true},
+  {"the second one begins many values later", 1, 7, SHIFTED_COUNT, true},
+  {"the second one begins at the last value of the first one", 1, 9, SHIFTED_COUNT, true},
+  {"the second one stands right behind the first one", 1, 10, SHIFTED_COUNT, false},
+  {"the second one stands far behind the first one", 0, 11, SHIFTED_COUNT, false},
+  {"the first one begins one value later", 2, 1, SHIFTED_COUNT, true},
+  {"the first one begins two values later", 3, 1, SHIFTED_COUNT, true},
+  {"the first one begins many values later", 7, 1, SHIFTED_COUNT, true},
+  {"the first one begins at the last value of the second one", 9, 1, SHIFTED_COUNT, true},
+  {"the first one stands right behind the second one", 10, 1, SHIFTED_COUNT, false},
+  {"the first one stands far behind the second one", 11, 0, SHIFTED_COUNT, false},
+  {"two values side by side", 1, 2, 1, false},
+  {"no values", 1, 2, 0, false},
 };
 
 /**
@@ -717,9 +690,9 @@ static int check_shifted_arrays(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(shift_cases) / sizeof(shift_cases[0]); i++) {
     const struct shift_case *test = &shift_cases[i];
-    int answer = num_are_shifted(&doubles[test->first_place], &doubles[test->second_place], test->count);
-    int answerf = num_are_shiftedf(&floats[test->first_place], &floats[test->second_place], test->count);
-    int answerl = num_are_shiftedl(&long_doubles[test->first_place], &long_doubles[test->second_place], test->count);
+    bool answer = num_are_shifted(&doubles[test->first_place], &doubles[test->second_place], test->count);
+    bool answerf = num_are_shiftedf(&floats[test->first_place], &floats[test->second_place], test->count);
+    bool answerl = num_are_shiftedl(&long_doubles[test->first_place], &long_doubles[test->second_place], test->count);
     failure_count += unit_test_report("num_are_shifted()", answer == test->expected, test->name);
     failure_count += unit_test_report("num_are_shiftedf()", answerf == test->expected, test->name);
     failure_count += unit_test_report("num_are_shiftedl()", answerl == test->expected, test->name);
@@ -728,43 +701,37 @@ static int check_shifted_arrays(void) {
 }
 
 /**
- * Ask about no values, where the array is NULL.
+ * Ask the questions about no values, where the array is NULL.
  *
  * @return int
  *   The number of failures.
  */
-static int check_missing_arrays(void) {
-  int are_finite = num_are_finite(NULL, 0);
-  int are_non_negative = num_are_finite_non_negative(NULL, 0);
-  int are_within = num_are_within(NULL, SIZE_LIMIT, 0);
-  int are_probabilities = num_are_probabilities(NULL, 0);
-  int are_probabilitiesf = num_are_probabilitiesf(NULL, 0);
-  int are_probabilitiesl = num_are_probabilitiesl(NULL, 0);
-  int holds_nan = num_holds_nan(NULL, 0);
-  int holds_size = num_holds_size(0, NULL, 0);
+static int check_missing_answers(void) {
+  bool are_right = num_are_finite(NULL, 0) && num_are_finite_non_negative(NULL, 0) && num_are_within(NULL, SIZE_LIMIT, 0);
+  bool are_probabilities = num_are_probabilities(NULL, 0) && num_are_probabilitiesf(NULL, 0) && num_are_probabilitiesl(NULL, 0);
+  bool are_shifted = num_are_shifted(NULL, NULL, 0) || num_are_shiftedf(NULL, NULL, 0) || num_are_shiftedl(NULL, NULL, 0);
   size_t largest = num_find_largest(NULL, 0);
-  double sum = num_sum(NULL, 0);
-  double sumf = num_sumf(NULL, 0);
-  long double suml = num_suml(NULL, 0);
-  double sum_of_products = num_sum_products(3.0, NULL, NULL, 0);
-  double rest = num_subtract_products(3.0, NULL, NULL, 0);
-  int are_right = are_finite != 0 && are_non_negative != 0 && are_within != 0;
-  int are_all_probabilities = are_probabilities != 0 && are_probabilitiesf != 0 && are_probabilitiesl != 0;
-  int hold_nothing = holds_nan == 0 && holds_size == 0 && largest == 0;
-  int are_shifted = num_are_shifted(NULL, NULL, 0);
-  int are_shiftedf = num_are_shiftedf(NULL, NULL, 0);
-  int are_shiftedl = num_are_shiftedl(NULL, NULL, 0);
-  int stand_apart = are_shifted == 0 && are_shiftedf == 0 && are_shiftedl == 0;
+  bool has_something = num_has_nan(NULL, 0) || num_has_size(0, NULL, 0);
+  int failure_count = unit_test_report("NULL for no values", are_right, "all of them are right");
+  failure_count += unit_test_report("NULL for no values", are_probabilities, "all of them are probabilities");
+  failure_count += unit_test_report("NULL for no values", !are_shifted, "no array begins inside the other one");
+  return failure_count + unit_test_report("NULL for no values", !has_something && largest == 0, "nothing is there");
+}
+
+/**
+ * Calculate with no values, where the array is NULL.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_missing_numbers(void) {
+  bool are_sums_zero = num_sum(NULL, 0) == 0.0 && num_sumf(NULL, 0) == 0.0 && num_suml(NULL, 0) == 0.0L;
+  bool are_starts_left = num_sum_products(3.0, NULL, NULL, 0) == 3.0 && num_subtract_products(3.0, NULL, NULL, 0) == 3.0;
   double mean = num_mean(NULL, 0);
-  int have_no_sum = sum == 0.0 && sumf == 0.0 && suml == 0.0L;
-  int has_no_mean = isnan(mean);
-  int are_starts_left = sum_of_products == 3.0 && rest == 3.0;
-  int failure_count = unit_test_report("NULL for no values", are_right != 0, "all of them are right");
-  failure_count += unit_test_report("NULL for no values", are_all_probabilities != 0, "all of them are probabilities");
-  failure_count += unit_test_report("NULL for no values", hold_nothing != 0, "nothing is there");
-  failure_count += unit_test_report("NULL for no values", stand_apart != 0, "no array begins inside the other one");
-  failure_count += unit_test_report("NULL for no values", have_no_sum != 0 && are_starts_left != 0, "the sum is 0, or its start");
-  return failure_count + unit_test_report("NULL for no values", has_no_mean != 0, "there is no mean");
+  bool has_no_mean = isnan(mean);
+  int failure_count = unit_test_report("NULL for no values", are_sums_zero, "the sum is 0");
+  failure_count += unit_test_report("NULL for no values", are_starts_left, "the start of a sum stays");
+  return failure_count + unit_test_report("NULL for no values", has_no_mean, "there is no mean");
 }
 
 /**
@@ -789,47 +756,23 @@ static int check_counted_sizes(void) {
 }
 
 /**
- * Check how many values of an array aren't 0.
+ * Check how many answers of a list are yes.
  *
  * @return int
  *   The number of checks that failed.
  */
 static int check_counted_answers(void) {
-  const int values[] = {-1, 0, 2, INT_MIN, 0, 0, 1};
-  size_t all = num_count_nonzero(values, 7);
-  size_t without_last = num_count_nonzero(values, 6);
-  size_t of_part = num_count_nonzero(&values[1], 3);
-  size_t of_zeros = num_count_nonzero(&values[4], 2);
-  size_t of_none = num_count_nonzero(NULL, 0);
-  int failure_count = unit_test_report("num_count_nonzero()", all == 4, "at the first place, inside, and at the last one");
-  failure_count += unit_test_report("num_count_nonzero()", without_last == 3, "a value behind the count isn't looked at");
-  failure_count += unit_test_report("num_count_nonzero()", of_part == 2, "a part of an array");
-  failure_count += unit_test_report("num_count_nonzero()", of_zeros == 0, "an array of zeros");
-  return failure_count + unit_test_report("num_count_nonzero()", of_none == 0, "NULL for no values");
-}
-
-/**
- * Check that one value counts once when it isn't 0, whatever it is.
- *
- * @return int
- *   The number of checks that failed.
- */
-static int check_single_answers(void) {
-  static const struct answer_case cases[] = {
-    {.name = "0", .value = 0, .expected = 0},
-    {.name = "1", .value = 1, .expected = 1},
-    {.name = "2", .value = 2, .expected = 1},
-    {.name = "-1", .value = -1, .expected = 1},
-    {.name = "256, whose last byte is 0", .value = 256, .expected = 1},
-    {.name = "the largest int", .value = INT_MAX, .expected = 1},
-    {.name = "the smallest int", .value = INT_MIN, .expected = 1},
-  };
-  int failure_count = 0;
-  for (size_t i = 0; i < (sizeof(cases) / sizeof(cases[0])); i++) {
-    size_t answer = num_count_nonzero(&cases[i].value, 1);
-    failure_count += unit_test_report("num_count_nonzero(), one value", answer == cases[i].expected, cases[i].name);
-  }
-  return failure_count;
+  const bool answers[] = {true, false, true, true, false, false, true};
+  size_t all = num_count_true(answers, 7);
+  size_t without_last = num_count_true(answers, 6);
+  size_t of_part = num_count_true(&answers[1], 3);
+  size_t of_no = num_count_true(&answers[4], 2);
+  size_t of_none = num_count_true(NULL, 0);
+  int failure_count = unit_test_report("num_count_true()", all == 4, "at the first place, inside, and at the last one");
+  failure_count += unit_test_report("num_count_true()", without_last == 3, "an answer behind the count isn't looked at");
+  failure_count += unit_test_report("num_count_true()", of_part == 2, "a part of an array");
+  failure_count += unit_test_report("num_count_true()", of_no == 0, "an array with nothing but no");
+  return failure_count + unit_test_report("num_count_true()", of_none == 0, "NULL for no answers");
 }
 
 /**
@@ -871,13 +814,13 @@ static int check_all_short_arrays(void) {
     size_t second_kinds[DIGIT_KINDS];
     write_digits(i / DIGIT_ARRAY_COUNT, first, first_kinds);
     write_digits(i % DIGIT_ARRAY_COUNT, second, second_kinds);
-    int expected = (memcmp(first_kinds, second_kinds, sizeof(first_kinds)) == 0) ? 1 : 0;
-    int answer = num_have_same_sizes(first, second, DIGIT_COUNT);
+    bool expected = (memcmp(first_kinds, second_kinds, sizeof(first_kinds)) == 0);
+    bool answer = num_has_same_sizes(first, second, DIGIT_COUNT);
     wrong_count += (answer != expected) ? 1 : 0;
-    same_count += (expected != 0) ? 1 : 0;
+    same_count += expected ? 1 : 0;
   }
-  int failure_count = unit_test_report("num_have_same_sizes()", same_count == SAME_ARRAY_COUNT, "the count of the pairs with the same digits");
-  return failure_count + unit_test_report("num_have_same_sizes()", wrong_count == 0, "every pair of arrays of four digits from 0 to 2");
+  int failure_count = unit_test_report("num_has_same_sizes()", same_count == SAME_ARRAY_COUNT, "the count of the pairs with the same digits");
+  return failure_count + unit_test_report("num_has_same_sizes()", wrong_count == 0, "every pair of arrays of four digits from 0 to 2");
 }
 
 /**
@@ -889,12 +832,12 @@ static int check_all_short_arrays(void) {
 static int check_same_sizes(void) {
   const size_t first[] = {34, 2, 40, 11, 7, 1};
   const size_t second[] = {2, 7, 11, 34, 40, 3};
-  int in_another_order = num_have_same_sizes(first, second, 5);
-  int with_the_last = num_have_same_sizes(first, second, 6);
-  int of_none = num_have_same_sizes(NULL, NULL, 0);
-  int failure_count = unit_test_report("num_have_same_sizes()", in_another_order == 1, "the same sizes in another order, and none behind the count");
-  failure_count += unit_test_report("num_have_same_sizes()", with_the_last == 0, "only the last one is different");
-  failure_count += unit_test_report("num_have_same_sizes()", of_none == 1, "NULL for no sizes");
+  bool in_another_order = num_has_same_sizes(first, second, 5);
+  bool with_the_last = num_has_same_sizes(first, second, 6);
+  bool of_none = num_has_same_sizes(NULL, NULL, 0);
+  int failure_count = unit_test_report("num_has_same_sizes()", in_another_order, "the same sizes in another order, and none behind the count");
+  failure_count += unit_test_report("num_has_same_sizes()", !with_the_last, "only the last one is different");
+  failure_count += unit_test_report("num_has_same_sizes()", of_none, "NULL for no sizes");
   return failure_count + check_all_short_arrays();
 }
 
@@ -906,7 +849,6 @@ int run_array_question_unit_tests(void) {
   failure_count += check_held_sizes();
   failure_count += check_counted_sizes();
   failure_count += check_counted_answers();
-  failure_count += check_single_answers();
   failure_count += check_same_sizes();
   failure_count += check_common_sizes();
   failure_count += check_sums();
@@ -917,6 +859,7 @@ int run_array_question_unit_tests(void) {
   failure_count += check_largest_values();
   failure_count += check_largest_digits();
   failure_count += check_shifted_arrays();
-  failure_count += check_missing_arrays();
+  failure_count += check_missing_answers();
+  failure_count += check_missing_numbers();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

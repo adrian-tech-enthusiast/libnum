@@ -19,12 +19,13 @@
  */
 
 #include <float.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include "long_double_digits.h"
 
 /** {@inheritdoc} */
-int keeps_long_double_digits(void) {
+bool has_long_double_digits(void) {
   // The number comes from a text, so that the compiler can't answer the question itself.
   long double one = strtold("1", NULL);
   return one + LDBL_EPSILON > one;
