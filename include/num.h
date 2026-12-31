@@ -731,6 +731,28 @@ static inline size_t num_count_size(size_t size, const size_t *sizes, size_t cou
 }
 
 /**
+ * Count the values of an array that aren't 0. In a list of answers, 1 for yes and 0 for no, that
+ * is how many are yes.
+ *
+ * Each value other than 0 counts once, also 2 or a negative one.
+ *
+ * @param const int *values
+ *   The array.
+ * @param size_t count
+ *   How many values it has.
+ *
+ * @return size_t
+ *   How many of them aren't 0; 0 when the array has none.
+ */
+static inline size_t num_count_nonzero(const int *values, size_t count) {
+  size_t found_count = 0;
+  for (size_t i = 0; i < count; i++) {
+    found_count += (values[i] != 0) ? 1 : 0;
+  }
+  return found_count;
+}
+
+/**
  * Tell whether two arrays of the same length hold the same sizes, in whatever order.
  *
  * A size that one array holds twice has to be twice in the other one too. It compares each size

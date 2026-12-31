@@ -164,6 +164,7 @@ have a count each:
 | `int num_holds_nan(const double *values, size_t count)` | is one of them NaN? |
 | `int num_holds_size(size_t size, const size_t *sizes, size_t count)` | is this size one of them? |
 | `size_t num_count_size(size_t size, const size_t *sizes, size_t count)` | how many times is this size there? |
+| `size_t num_count_nonzero(const int *values, size_t count)` | how many values aren't 0? In a list of answers, that is how many are yes |
 | `int num_have_same_sizes(const size_t *first, const size_t *second, size_t count)` | do two short arrays hold the same sizes, in whatever order? |
 | `size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do two sets share? |
 | `size_t num_find_largest(const double *values, size_t count)` | the place of the largest value, passing over NaN; `count` when there is none |
