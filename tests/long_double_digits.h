@@ -28,7 +28,7 @@
  * with doubles.
  *
  * @return bool
- *   1 when it does; otherwise 0.
+ *   true when it does; otherwise false.
  */
 bool has_long_double_digits(void);
 

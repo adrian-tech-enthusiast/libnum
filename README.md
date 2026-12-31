@@ -6,7 +6,7 @@
 
 A C library with small questions about numbers, and short steps with arrays of them. Is this number
 finite? Is it a probability? Which size is the larger one? Where is the largest value? The library
-is one header, so the compiler can place each function's code where it is called.
+is headers alone, so the compiler can place each function's code where it is called.
 
 ## Features
 
@@ -49,8 +49,9 @@ another function, `mix64()`, so they are other numbers.
 
 ## Requirements
 
-You need a C11 compiler, such as `gcc` or `clang`, and the standard library that comes with it. The
-header stops the compiler with a message in two cases:
+You need a C11 compiler, such as `gcc` or `clang`, and the standard library that comes with it.
+`num_check.h` stops the compiler with a message in two cases. The other headers for numbers with a
+point include it, and `num_size.h` and `num_bits.h` need neither:
 
 - **`-ffast-math` or `-ffinite-math-only`:** the compiler then takes every number for finite, and
   answers the questions without a look at it.
@@ -66,14 +67,16 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 ## Installation
 
-The library is one header, `num.h`: each function is `static inline`, so there is no library file.
-The newest version is on the [releases
+The library is eight headers: each function is `static inline`, so there is no library file. The
+newest version is on the [releases
 page](https://github.com/adrian-tech-enthusiast/libnum/releases). These commands install version
 1.11.0:
 
 ```bash
 VERSION=v1.11.0
-sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libnum/$VERSION/include/num.h -o /usr/local/include/num.h
+for header in num num_array num_bits num_check num_float num_long_double num_rows num_size; do
+  sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libnum/$VERSION/include/$header.h -o /usr/local/include/$header.h
+done
 ```
 
 ## Usage
@@ -116,8 +119,21 @@ gcc -o my_program my_program.c -lm
 
 ## API
 
-Each function is described in [`include/num.h`](include/num.h). A question gives a `bool`,
-and the answer for NaN is no.
+A program includes `num.h`, or only the header that has what it needs. Each one describes its
+functions:
+
+| Header | What it has |
+|---|---|
+| [`num.h`](include/num.h) | the next five |
+| [`num_check.h`](include/num_check.h) | questions about a number, and calculations with one |
+| [`num_size.h`](include/num_size.h) | whole numbers, and arrays of sizes |
+| [`num_bits.h`](include/num_bits.h) | the bits of a word |
+| [`num_array.h`](include/num_array.h) | questions about an array, and steps with arrays |
+| [`num_rows.h`](include/num_rows.h) | `num_add_multiples()`, for many rows at once |
+| [`num_float.h`](include/num_float.h) | the functions for `float`, whose names end in `f` |
+| [`num_long_double.h`](include/num_long_double.h) | the functions for `long double`, whose names end in `l` |
+
+A question gives a `bool`, and the answer for NaN is no.
 
 **One number:**
 
@@ -201,8 +217,8 @@ the last argument:
 
 ## How it is built
 
-The library is one header, so a program installs it by copying one file. It has five parts, in the
-order of the tables above. Most functions stand alone. Seven call another one of the header:
+Each header has one subject, and includes the ones that it needs: `num_array.h` needs `num_check.h`,
+and `num_rows.h` needs `num_array.h`. Most functions stand alone. Seven call another one:
 `num_are_probabilities()` asks `num_is_probability()` for each value, and so do its forms for
 `float` and `long double` with theirs. `num_are_finite_non_negative()` asks
 `num_is_finite_non_negative()`. `num_mean()` begins with `num_sum()`, and `num_has_same_sizes()`
@@ -211,12 +227,12 @@ single row, and for the rows that are left behind the last four.
 
 `num_add_multiples()` is the only one with parts of its own, whose names begin with
 `num_internal_`. It cuts the sums into blocks of 16, one of 8, and those that are left. A block is
-loaded once, takes four rows in each pass, and is stored at the end. The constants stand in the
-header, each with its reason.
+loaded once, takes four rows in each pass, and is stored at the end. The constants stand in
+`num_rows.h`, each with its reason.
 
 A function comes for `double`. It has a second and a third form, with the suffixes `f` and `l`,
-only where a program needs them. Their code is the same, so a change in one belongs into the others
-too.
+only where a program needs them. These stand in `num_float.h` and `num_long_double.h`. Their code is
+the same, so a change in one belongs into the others too.
 
 ## Upgrading
 

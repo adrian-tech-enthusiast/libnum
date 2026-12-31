@@ -25,6 +25,8 @@
 #include <stdlib.h>
 #include <test.h>
 #include "../include/num.h"
+#include "../include/num_float.h"
+#include "../include/num_long_double.h"
 #include "long_double_digits.h"
 #include "number_unit_tests.h"
 
