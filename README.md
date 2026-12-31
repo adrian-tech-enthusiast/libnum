@@ -184,6 +184,7 @@ different lengths have a count each:
 | `size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do two sets share? |
 | `bool num_has_largest(const double *values, size_t *place_out, size_t count)` | is there a largest value, passing over NaN? It writes its place |
 | `double num_largest(const double *values, size_t count)`, `num_largestf()`, `num_largestl()` | the largest value itself; NaN when one of them is NaN, and without a value |
+| `double num_largest_magnitude(const double *values, size_t count)` | how far the number that is the furthest from 0 is away from it; 0 without a value, and NaN when one of them is NaN |
 | `bool num_are_shifted(const double *first, const double *second, size_t count)`, `num_are_shiftedf()`, `num_are_shiftedl()` | does one array begin inside the other one, but not at the same place? |
 | `double num_sum(const double *values, size_t count)`, `num_sumf()`, `num_suml()` | the sum; the one of floats is a `double` |
 | `double num_mean(const double *values, size_t count)` | the sum, divided by how many values there are; NaN without a value |

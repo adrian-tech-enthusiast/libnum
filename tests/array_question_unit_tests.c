@@ -150,31 +150,38 @@ struct array_case {
    * @var size_t largest.
    */
   size_t largest;
+
+  /**
+   * How far the number that is the furthest from 0 is away from it.
+   *
+   * @var double magnitude.
+   */
+  double magnitude;
 };
 
 /**
  * The arrays.
  */
 static const struct array_case array_cases[] = {
-  {"no value", {NAN, INFINITY, 9.0, 9.0}, 0, true, true, true, true, false, NO_PLACE},
-  {"one probability", {0.5, NAN, INFINITY, 9.0}, 1, true, true, true, true, false, 0},
-  {"three probabilities, the largest one last", {0.0, 0.5, 1.0, NAN}, 3, true, true, true, true, false, 2},
-  {"the largest one first", {1.0, 0.25, 0.5, INFINITY}, 3, true, true, true, true, false, 0},
-  {"the largest one twice", {0.25, 0.75, 0.75, NAN}, 3, true, true, true, true, false, 1},
-  {"the last one above 1", {0.0, 1.0, 1.0 + DBL_EPSILON, NAN}, 3, true, true, true, false, false, 2},
-  {"zeros of both signs", {0.0, -0.0, 0.0, NAN}, 3, true, true, true, true, false, 0},
-  {"-0 before 0", {-0.0, 0.0, -1.0, NAN}, 3, true, false, true, false, false, 0},
-  {"the first one below 0", {-DBL_TRUE_MIN, 0.0, 1.0, NAN}, 3, true, false, true, false, false, 2},
-  {"numbers at the limit of the size", {-2.0, 2.0, 0.0, NAN}, 3, true, false, true, false, false, 1},
-  {"the last one above the limit", {-2.0, 0.0, 2.0 + (2.0 * DBL_EPSILON), NAN}, 3, true, false, false, false, false, 2},
-  {"the first one below the limit", {-2.0 - (2.0 * DBL_EPSILON), -1.0, -2.0, NAN}, 3, true, false, false, false, false, 1},
-  {"+infinity last", {1.0, 0.0, INFINITY, NAN}, 3, false, false, false, false, false, 2},
-  {"-infinity first", {-INFINITY, 0.0, 1.0, NAN}, 3, false, false, false, false, false, 2},
-  {"nothing but -infinity", {-INFINITY, -INFINITY, -INFINITY, 9.0}, 3, false, false, false, false, false, 0},
-  {"NaN first", {NAN, 0.25, 0.5, 9.0}, 3, false, false, false, false, true, 2},
-  {"NaN in the middle", {0.5, NAN, 0.25, 9.0}, 3, false, false, false, false, true, 0},
-  {"NaN last", {0.25, 0.5, NAN, 9.0}, 3, false, false, false, false, true, 1},
-  {"nothing but NaN", {NAN, NAN, NAN, 9.0}, 3, false, false, false, false, true, NO_PLACE},
+  {"no value", {NAN, INFINITY, 9.0, 9.0}, 0, true, true, true, true, false, NO_PLACE, 0.0},
+  {"one probability", {0.5, NAN, INFINITY, 9.0}, 1, true, true, true, true, false, 0, 0.5},
+  {"three probabilities, the largest one last", {0.0, 0.5, 1.0, NAN}, 3, true, true, true, true, false, 2, 1.0},
+  {"the largest one first", {1.0, 0.25, 0.5, INFINITY}, 3, true, true, true, true, false, 0, 1.0},
+  {"the largest one twice", {0.25, 0.75, 0.75, NAN}, 3, true, true, true, true, false, 1, 0.75},
+  {"the last one above 1", {0.0, 1.0, 1.0 + DBL_EPSILON, NAN}, 3, true, true, true, false, false, 2, 1.0 + DBL_EPSILON},
+  {"zeros of both signs", {0.0, -0.0, 0.0, NAN}, 3, true, true, true, true, false, 0, 0.0},
+  {"-0 before 0", {-0.0, 0.0, -1.0, NAN}, 3, true, false, true, false, false, 0, 1.0},
+  {"the first one below 0", {-DBL_TRUE_MIN, 0.0, 1.0, NAN}, 3, true, false, true, false, false, 2, 1.0},
+  {"numbers at the limit of the size", {-2.0, 2.0, 0.0, NAN}, 3, true, false, true, false, false, 1, 2.0},
+  {"the last one above the limit", {-2.0, 0.0, 2.0 + (2.0 * DBL_EPSILON), NAN}, 3, true, false, false, false, false, 2, 2.0 + (2.0 * DBL_EPSILON)},
+  {"the first one below the limit", {-2.0 - (2.0 * DBL_EPSILON), -1.0, -2.0, NAN}, 3, true, false, false, false, false, 1, 2.0 + (2.0 * DBL_EPSILON)},
+  {"+infinity last", {1.0, 0.0, INFINITY, NAN}, 3, false, false, false, false, false, 2, INFINITY},
+  {"-infinity first", {-INFINITY, 0.0, 1.0, NAN}, 3, false, false, false, false, false, 2, INFINITY},
+  {"nothing but -infinity", {-INFINITY, -INFINITY, -INFINITY, 9.0}, 3, false, false, false, false, false, 0, INFINITY},
+  {"NaN first", {NAN, 0.25, 0.5, 9.0}, 3, false, false, false, false, true, 2, NAN},
+  {"NaN in the middle", {0.5, NAN, 0.25, 9.0}, 3, false, false, false, false, true, 0, NAN},
+  {"NaN last", {0.25, 0.5, NAN, 9.0}, 3, false, false, false, false, true, 1, NAN},
+  {"nothing but NaN", {NAN, NAN, NAN, 9.0}, 3, false, false, false, false, true, NO_PLACE, NAN},
 };
 
 /**
@@ -200,6 +207,10 @@ static int check_arrays(void) {
     failure_count += unit_test_report("num_are_probabilities()", are_probabilities == test->are_probabilities, test->name);
     failure_count += unit_test_report("num_has_nan()", has_nan == test->has_nan, test->name);
     failure_count += unit_test_report("num_has_largest()", has_largest == (test->largest != NO_PLACE) && largest == test->largest, test->name);
+    double magnitude = num_largest_magnitude(test->values, test->count);
+    bool is_right_magnitude = isnan(test->magnitude) ? (bool)isnan(magnitude) : (magnitude == test->magnitude);
+    bool has_minus = signbit(magnitude);
+    failure_count += unit_test_report("num_largest_magnitude()", is_right_magnitude && !has_minus, test->name);
   }
   return failure_count;
 }
