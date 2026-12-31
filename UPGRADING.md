@@ -25,3 +25,5 @@ Here most programs need no change:
   `if (num_are_finite(values, count))` works as before, and so does a comparison with 0 or 1.
 - **`num_rotate_left64()` and `num_rotate_right32()` take a `size_t`** for how many places they
   turn a word.
+- **`num_largest()` gives NaN for no values,** and so do `num_largestf()` and `num_largestl()`.
+  Version 1 read a value that wasn't there.

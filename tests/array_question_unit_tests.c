@@ -554,6 +554,7 @@ struct largest_case {
  * too far shows.
  */
 static const struct largest_case largest_cases[] = {
+  {"no value", {9.0L, 9.0L, 9.0L, 9.0L}, 0, NAN},
   {"the largest first", {3.0L, 1.0L, 2.0L, 9.0L}, 3, 3.0L},
   {"the largest in the middle", {1.0L, 3.0L, 2.0L, 9.0L}, 3, 3.0L},
   {"the largest last", {1.0L, 2.0L, 3.0L, 9.0L}, 3, 3.0L},
@@ -730,9 +731,14 @@ static int check_missing_numbers(void) {
   bool are_sums_zero = num_sum(NULL, 0) == 0.0 && num_sumf(NULL, 0) == 0.0 && num_suml(NULL, 0) == 0.0L;
   bool are_starts_left = num_sum_products(3.0, NULL, NULL, 0) == 3.0 && num_subtract_products(3.0, NULL, NULL, 0) == 3.0;
   double mean = num_mean(NULL, 0);
+  double largest = num_largest(NULL, 0);
+  float largestf = num_largestf(NULL, 0);
+  long double largestl = num_largestl(NULL, 0);
+  bool are_largest_missing = isnan(largest) && isnan(largestf) && isnan(largestl);
   bool has_no_mean = isnan(mean);
   int failure_count = unit_test_report("NULL for no values", are_sums_zero, "the sum is 0");
   failure_count += unit_test_report("NULL for no values", are_starts_left, "the start of a sum stays");
+  failure_count += unit_test_report("NULL for no values", are_largest_missing, "there is no largest value");
   return failure_count + unit_test_report("NULL for no values", has_no_mean, "there is no mean");
 }
 

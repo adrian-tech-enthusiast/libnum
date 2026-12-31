@@ -217,13 +217,13 @@ static inline bool num_are_shifted(const double *first, const double *second, si
  * @param const double *values
  *   The values.
  * @param size_t count
- *   How many there are, at least 1: without a value there is no largest one.
+ *   How many there are.
  *
  * @return double
- *   The largest value, or NaN.
+ *   The largest value; NaN when one is NaN, and when there are none.
  */
 static inline double num_largest(const double *values, size_t count) {
-  double largest = values[0];
+  double largest = (count > 0) ? values[0] : (double)NAN;
   for (size_t i = 1; i < count; i++) {
     // No value is above NaN, so NaN stays once it is there.
     if (values[i] > largest || isnan(values[i])) {

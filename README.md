@@ -183,7 +183,7 @@ have a count each:
 | `bool num_has_same_sizes(const size_t *first, const size_t *second, size_t count)` | have two short arrays the same sizes, in whatever order? |
 | `size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do two sets share? |
 | `size_t num_find_largest(const double *values, size_t count)` | the place of the largest value, passing over NaN; `count` when there is none |
-| `double num_largest(const double *values, size_t count)`, `num_largestf()`, `num_largestl()` | the largest value itself, or NaN when one of them is NaN; it needs at least one value |
+| `double num_largest(const double *values, size_t count)`, `num_largestf()`, `num_largestl()` | the largest value itself; NaN when one of them is NaN, and without a value |
 | `bool num_are_shifted(const double *first, const double *second, size_t count)`, `num_are_shiftedf()`, `num_are_shiftedl()` | does one array begin inside the other one, but not at the same place? |
 | `double num_sum(const double *values, size_t count)`, `num_sumf()`, `num_suml()` | the sum; the one of floats is a `double` |
 | `double num_mean(const double *values, size_t count)` | the sum, divided by how many values there are; NaN without a value |
@@ -209,8 +209,7 @@ the last argument:
 **What a caller has to know:**
 
 - **No array is refused.** A function can't find out how long an array is, so the count has to be
-  right. NULL is allowed only when the count is 0. `num_largest()` and its two other forms need a
-  count of at least 1.
+  right. NULL is allowed only when the count is 0.
 - **The results may stand in the place of an input, but not begin inside of one.** Only
   `num_copy()` allows that too. The sums of `num_add_multiples()` share no memory with its rows and
   factors at all.
