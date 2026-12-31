@@ -19,6 +19,7 @@
  */
 
 #include <float.h>
+#include <limits.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -69,6 +70,33 @@
  * 4! / (a! * b! * c!) orders, and this is the sum of the squares of these numbers.
  */
 #define SAME_ARRAY_COUNT 639
+
+/**
+ * A value, and what an array with it alone counts.
+ */
+struct answer_case {
+
+  /**
+   * What the value is.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The value.
+   *
+   * @var int value.
+   */
+  int value;
+
+  /**
+   * 1 when it isn't 0; otherwise 0.
+   *
+   * @var size_t expected.
+   */
+  size_t expected;
+};
 
 /**
  * An array, with the answer to each question.
@@ -761,6 +789,50 @@ static int check_counted_sizes(void) {
 }
 
 /**
+ * Check how many values of an array aren't 0.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_counted_answers(void) {
+  const int values[] = {-1, 0, 2, INT_MIN, 0, 0, 1};
+  size_t all = num_count_nonzero(values, 7);
+  size_t without_last = num_count_nonzero(values, 6);
+  size_t of_part = num_count_nonzero(&values[1], 3);
+  size_t of_zeros = num_count_nonzero(&values[4], 2);
+  size_t of_none = num_count_nonzero(NULL, 0);
+  int failure_count = unit_test_report("num_count_nonzero()", all == 4, "at the first place, inside, and at the last one");
+  failure_count += unit_test_report("num_count_nonzero()", without_last == 3, "a value behind the count isn't looked at");
+  failure_count += unit_test_report("num_count_nonzero()", of_part == 2, "a part of an array");
+  failure_count += unit_test_report("num_count_nonzero()", of_zeros == 0, "an array of zeros");
+  return failure_count + unit_test_report("num_count_nonzero()", of_none == 0, "NULL for no values");
+}
+
+/**
+ * Check that one value counts once when it isn't 0, whatever it is.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_single_answers(void) {
+  static const struct answer_case cases[] = {
+    {.name = "0", .value = 0, .expected = 0},
+    {.name = "1", .value = 1, .expected = 1},
+    {.name = "2", .value = 2, .expected = 1},
+    {.name = "-1", .value = -1, .expected = 1},
+    {.name = "256, whose last byte is 0", .value = 256, .expected = 1},
+    {.name = "the largest int", .value = INT_MAX, .expected = 1},
+    {.name = "the smallest int", .value = INT_MIN, .expected = 1},
+  };
+  int failure_count = 0;
+  for (size_t i = 0; i < (sizeof(cases) / sizeof(cases[0])); i++) {
+    size_t answer = num_count_nonzero(&cases[i].value, 1);
+    failure_count += unit_test_report("num_count_nonzero(), one value", answer == cases[i].expected, cases[i].name);
+  }
+  return failure_count;
+}
+
+/**
  * Write the digits of a number, each one as a size, and count how many of each kind there are.
  *
  * @param size_t number
@@ -833,6 +905,8 @@ int run_array_question_unit_tests(void) {
   failure_count += check_probabilities();
   failure_count += check_held_sizes();
   failure_count += check_counted_sizes();
+  failure_count += check_counted_answers();
+  failure_count += check_single_answers();
   failure_count += check_same_sizes();
   failure_count += check_common_sizes();
   failure_count += check_sums();
