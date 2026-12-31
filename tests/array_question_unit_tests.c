@@ -38,6 +38,16 @@
 #define MOST_VALUES 4
 
 /**
+ * What the place is when an array has no largest value.
+ */
+#define NO_PLACE SIZE_MAX
+
+/**
+ * Stands in the place before each call. No array has so many values.
+ */
+#define OLD_PLACE 7
+
+/**
  * The number of values in the room in which two arrays stand.
  */
 #define ROOM_SIZE 20
@@ -135,7 +145,7 @@ struct array_case {
   bool has_nan;
 
   /**
-   * The place of the largest one, or the count.
+   * The place of the largest one, or NO_PLACE.
    *
    * @var size_t largest.
    */
@@ -146,7 +156,7 @@ struct array_case {
  * The arrays.
  */
 static const struct array_case array_cases[] = {
-  {"no value", {NAN, INFINITY, 9.0, 9.0}, 0, true, true, true, true, false, 0},
+  {"no value", {NAN, INFINITY, 9.0, 9.0}, 0, true, true, true, true, false, NO_PLACE},
   {"one probability", {0.5, NAN, INFINITY, 9.0}, 1, true, true, true, true, false, 0},
   {"three probabilities, the largest one last", {0.0, 0.5, 1.0, NAN}, 3, true, true, true, true, false, 2},
   {"the largest one first", {1.0, 0.25, 0.5, INFINITY}, 3, true, true, true, true, false, 0},
@@ -164,7 +174,7 @@ static const struct array_case array_cases[] = {
   {"NaN first", {NAN, 0.25, 0.5, 9.0}, 3, false, false, false, false, true, 2},
   {"NaN in the middle", {0.5, NAN, 0.25, 9.0}, 3, false, false, false, false, true, 0},
   {"NaN last", {0.25, 0.5, NAN, 9.0}, 3, false, false, false, false, true, 1},
-  {"nothing but NaN", {NAN, NAN, NAN, 9.0}, 3, false, false, false, false, true, 3},
+  {"nothing but NaN", {NAN, NAN, NAN, 9.0}, 3, false, false, false, false, true, NO_PLACE},
 };
 
 /**
@@ -182,13 +192,14 @@ static int check_arrays(void) {
     bool are_within = num_are_within(SIZE_LIMIT, test->values, test->count);
     bool are_probabilities = num_are_probabilities(test->values, test->count);
     bool has_nan = num_has_nan(test->values, test->count);
-    size_t largest = num_find_largest(test->values, test->count);
+    size_t largest = OLD_PLACE;
+    bool has_largest = num_has_largest(test->values, &largest, test->count);
     failure_count += unit_test_report("num_are_finite()", are_finite == test->are_finite, test->name);
     failure_count += unit_test_report("num_are_finite_non_negative()", are_non_negative == test->are_non_negative, test->name);
     failure_count += unit_test_report("num_are_within()", are_within == test->are_within, test->name);
     failure_count += unit_test_report("num_are_probabilities()", are_probabilities == test->are_probabilities, test->name);
     failure_count += unit_test_report("num_has_nan()", has_nan == test->has_nan, test->name);
-    failure_count += unit_test_report("num_find_largest()", largest == test->largest, test->name);
+    failure_count += unit_test_report("num_has_largest()", has_largest == (test->largest != NO_PLACE) && largest == test->largest, test->name);
   }
   return failure_count;
 }
@@ -717,12 +728,12 @@ static int check_missing_answers(void) {
   bool are_right = num_are_finite(NULL, 0) && num_are_finite_non_negative(NULL, 0) && num_are_within(SIZE_LIMIT, NULL, 0);
   bool are_probabilities = num_are_probabilities(NULL, 0) && num_are_probabilitiesf(NULL, 0) && num_are_probabilitiesl(NULL, 0);
   bool are_shifted = num_are_shifted(NULL, NULL, 0) || num_are_shiftedf(NULL, NULL, 0) || num_are_shiftedl(NULL, NULL, 0);
-  size_t largest = num_find_largest(NULL, 0);
-  bool has_something = num_has_nan(NULL, 0) || num_has_size(0, NULL, 0);
+  size_t largest = OLD_PLACE;
+  bool has_something = num_has_nan(NULL, 0) || num_has_size(0, NULL, 0) || num_has_largest(NULL, &largest, 0);
   int failure_count = unit_test_report("NULL for no values", are_right, "all of them are right");
   failure_count += unit_test_report("NULL for no values", are_probabilities, "all of them are probabilities");
   failure_count += unit_test_report("NULL for no values", !are_shifted, "no array begins inside the other one");
-  return failure_count + unit_test_report("NULL for no values", !has_something && largest == 0, "nothing is there");
+  return failure_count + unit_test_report("NULL for no values", !has_something && largest == NO_PLACE, "nothing is there");
 }
 
 /**
