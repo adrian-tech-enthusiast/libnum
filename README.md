@@ -93,11 +93,11 @@ int main(void) {
   const double weights[] = {0.5, 0.25, 0.25};
   size_t count = sizeof(scores) / sizeof(scores[0]);
   double weight_sum = num_sum(weights, count);
-  if (!num_are_finite(scores, count) || !num_is_finite_positive(weight_sum)) {
+  size_t best = 0;
+  if (!num_are_finite(scores, count) || !num_is_finite_positive(weight_sum) || !num_has_largest(scores, &best, count)) {
     return 1;
   }
   double weighted_sum = num_dot_product(weights, scores, count);
-  size_t best = num_find_largest(scores, count);
   printf("mean: %.3f\n", weighted_sum / weight_sum);
   printf("best: score %zu\n", best + 1);
   return 0;
@@ -182,7 +182,7 @@ different lengths have a count each:
 | `size_t num_count_true(const bool *answers, size_t count)` | how many answers of a list are yes? |
 | `bool num_has_same_sizes(const size_t *first, const size_t *second, size_t count)` | have two short arrays the same sizes, in whatever order? |
 | `size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do two sets share? |
-| `size_t num_find_largest(const double *values, size_t count)` | the place of the largest value, passing over NaN; `count` when there is none |
+| `bool num_has_largest(const double *values, size_t *place_out, size_t count)` | is there a largest value, passing over NaN? It writes its place |
 | `double num_largest(const double *values, size_t count)`, `num_largestf()`, `num_largestl()` | the largest value itself; NaN when one of them is NaN, and without a value |
 | `bool num_are_shifted(const double *first, const double *second, size_t count)`, `num_are_shiftedf()`, `num_are_shiftedl()` | does one array begin inside the other one, but not at the same place? |
 | `double num_sum(const double *values, size_t count)`, `num_sumf()`, `num_suml()` | the sum; the one of floats is a `double` |

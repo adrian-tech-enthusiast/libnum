@@ -38,6 +38,7 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 #include "num_check.h"
 
@@ -150,10 +151,7 @@ static inline bool num_has_nan(const double *values, size_t count) {
 }
 
 /**
- * Find the largest value of an array.
- *
- * A NaN is never the largest one, whatever place it has. Infinity can be. num_largest() gives the
- * value instead of its place, and NaN when there is one.
+ * Find the largest value of an array; a step of num_has_largest().
  *
  * @param const double *values
  *   The values.
@@ -164,7 +162,7 @@ static inline bool num_has_nan(const double *values, size_t count) {
  *   The place of the largest value, counted from 0; the first one of several equal values;
  *   the count when there is none, because the array is empty or has only NaN.
  */
-static inline size_t num_find_largest(const double *values, size_t count) {
+static inline size_t num_internal_find_largest(const double *values, size_t count) {
   size_t largest = 0;
   while (largest < count && isnan(values[largest])) {
     largest++;
@@ -209,9 +207,34 @@ static inline bool num_are_shifted(const double *first, const double *second, si
 }
 
 /**
+ * Tell whether an array has a largest value, and where it is.
+ *
+ * A NaN is never the largest one, whatever place it has. Infinity can be. num_largest() gives the
+ * value instead of its place, and NaN when there is one.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t *place_out
+ *   Receives the place of the largest value, counted from 0; the first one of several equal values.
+ *   It is SIZE_MAX when there is none, so a program that goes on without a look at the answer stops
+ *   at once.
+ * @param size_t count
+ *   How many values there are.
+ *
+ * @return bool
+ *   true when there is one; false for an array that is empty or has only NaN.
+ */
+static inline bool num_has_largest(const double *values, size_t *place_out, size_t count) {
+  size_t largest = num_internal_find_largest(values, count);
+  bool has_one = (largest < count);
+  *place_out = has_one ? largest : SIZE_MAX;
+  return has_one;
+}
+
+/**
  * Give the largest value of an array of doubles, or NaN when one of them is NaN.
  *
- * So one look at the result tells whether something is wrong with the values. num_find_largest()
+ * So one look at the result tells whether something is wrong with the values. num_has_largest()
  * gives the place instead, and passes over NaN.
  *
  * @param const double *values

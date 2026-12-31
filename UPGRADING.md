@@ -16,6 +16,7 @@ places:
 | `num_fits_int(size)` | `size <= INT_MAX`, with `limits.h`. A count that stays a `size_t` needs no such question |
 | `num_are_within(values, limit, count)` | `num_are_within(limit, values, count)` |
 | `num_interpolate(&first, &second, place)` | `num_interpolate(place, &first, &second)` |
+| `place = num_find_largest(values, count)`, and `place == count` when there is none | `num_has_largest(values, &place, count)`, which is `false` when there is none. The place is `SIZE_MAX` then |
 
 Here most programs need no change:
 
