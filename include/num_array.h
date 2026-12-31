@@ -88,10 +88,10 @@ static inline bool num_are_finite_non_negative(const double *values, size_t coun
  *
  * Formula: |values[i]| <= limit
  *
- * @param const double *values
- *   The values.
  * @param double limit
  *   The largest size that is allowed.
+ * @param const double *values
+ *   The values.
  * @param size_t count
  *   How many there are.
  *
@@ -99,7 +99,7 @@ static inline bool num_are_finite_non_negative(const double *values, size_t coun
  *   true when all are, also when there are none; otherwise false, also when one or the limit is
  *   NaN. No value is within a limit below 0.
  */
-static inline bool num_are_within(const double *values, double limit, size_t count) {
+static inline bool num_are_within(double limit, const double *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (!(fabs(values[i]) <= limit)) {
       return false;

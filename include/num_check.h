@@ -218,12 +218,12 @@ struct num_point {
  * - At the second place it differs from the second value by at most DBL_EPSILON times the larger
  *   one of the two values in size. So from 1e16 to 1, it is 0 there.
  *
+ * @param double place
+ *   The place.
  * @param const struct num_point *first
  *   One point of the line; not NULL.
  * @param const struct num_point *second
  *   Another one, whose place may also be the smaller one; not NULL.
- * @param double place
- *   The place.
  *
  * @return double
  *   The value; NaN when a number is NaN. It is NaN or infinite when both points have the same
@@ -231,7 +231,7 @@ struct num_point {
  *   the places is an exception: when only that one is infinite, the share is 0, and the first
  *   value comes back for every place.
  */
-static inline double num_interpolate(const struct num_point *first, const struct num_point *second, double place) {
+static inline double num_interpolate(double place, const struct num_point *first, const struct num_point *second) {
   double share = (place - first->place) / (second->place - first->place);
   return first->value + (share * (second->value - first->value));
 }

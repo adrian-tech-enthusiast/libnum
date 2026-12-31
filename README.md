@@ -147,7 +147,7 @@ A question gives a `bool`, and the answer for NaN is no.
 | `double num_clamp(double value, double smallest, double largest)` | cuts a number to two bounds |
 | `double num_weigh(double value, double weight)`, `num_weighf()`, `num_weighl()` | the product; 0 for a weight of 0, also when the number is infinite or NaN |
 | `double num_relative_difference(double value, double expected)` | the difference as a share of the expected number |
-| `double num_interpolate(const struct num_point *first, const struct num_point *second, double place)` | the value at a place of the straight line through two points |
+| `double num_interpolate(double place, const struct num_point *first, const struct num_point *second)` | the value at a place of the straight line through two points |
 
 **Whole numbers:**
 
@@ -167,14 +167,14 @@ A question gives a `bool`, and the answer for NaN is no.
 | `uint64_t num_rotate_left64(uint64_t word, size_t bit_count)`, `uint32_t num_rotate_right32(uint32_t word, size_t bit_count)` | turn a word: what leaves it at one end comes in at the other one |
 | `uint64_t num_mix64(uint64_t word)` | mixes the bits, so that words that are close to each other give words that aren't |
 
-**Questions about an array.** The count is the last argument, and two arrays with different lengths
-have a count each:
+**Questions about an array.** A single number comes first and the count last. Two arrays with
+different lengths have a count each:
 
 | Function | What it does |
 |---|---|
 | `bool num_are_finite(const double *values, size_t count)` | is every value finite? |
 | `bool num_are_finite_non_negative(const double *values, size_t count)` | is every value finite, and 0 or above? |
-| `bool num_are_within(const double *values, double limit, size_t count)` | is every value at most the limit in size? |
+| `bool num_are_within(double limit, const double *values, size_t count)` | is every value at most the limit in size? |
 | `bool num_are_probabilities(const double *values, size_t count)`, `num_are_probabilitiesf()`, `num_are_probabilitiesl()` | is every value from 0 to 1? |
 | `bool num_has_nan(const double *values, size_t count)` | is one of them NaN? |
 | `bool num_has_size(size_t size, const size_t *sizes, size_t count)` | is this size one of them? |
@@ -190,8 +190,8 @@ have a count each:
 | `double num_sum_products(double start, const double *first, const double *second, size_t count)` | the start value and the products of two arrays, added up |
 | `double num_subtract_products(double start, const double *first, const double *second, size_t count)` | the start value less the products of two arrays, one after the other |
 
-**Steps with arrays.** What is read comes first, then the place for the results, and the count is
-the last argument:
+**Steps with arrays.** A single number comes first, then what is read, then the place for the
+results, and the count is the last argument:
 
 | Function | What it does with each value |
 |---|---|
