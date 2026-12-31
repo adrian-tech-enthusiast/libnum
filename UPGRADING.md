@@ -1,0 +1,23 @@
+# Upgrading libnum
+
+What a program has to change for each new major version of libnum, with the newest first.
+
+## From version 1 to version 2
+
+Every calculation gives the same result as before, bit for bit. The compiler finds each of these
+places:
+
+| Version 1 | Version 2 |
+|---|---|
+| `num_holds_nan(values, count)` | `num_has_nan(values, count)` |
+| `num_holds_size(size, sizes, count)` | `num_has_size(size, sizes, count)` |
+| `num_have_same_sizes(first, second, count)` | `num_has_same_sizes(first, second, count)` |
+| `num_count_nonzero(values, count)`, with `const int *values` | `num_count_true(answers, count)`, with `const bool *answers` |
+| `num_fits_int(size)` | `size <= INT_MAX`, with `limits.h`. A count that stays a `size_t` needs no such question |
+
+Here most programs need no change:
+
+- **A question gives a `bool`.** Its answer is `true` or `false`, which are 1 and 0. So
+  `if (num_are_finite(values, count))` works as before, and so does a comparison with 0 or 1.
+- **`num_rotate_left64()` and `num_rotate_right32()` take a `size_t`** for how many places they
+  turn a word.

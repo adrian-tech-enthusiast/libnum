@@ -18,13 +18,13 @@
  * @brief Small questions about numbers, and short steps with arrays of them.
  *
  * It has five parts:
- * 1. One number: is it finite, is it a probability, does it stand between two others, and what
- *    is the value there?
- * 2. Whole numbers: does one stand between two others, which of two sizes is smaller, how many
- *    groups does a count need?
- * 3. The bits of a word: turn them, mix them.
- * 4. Questions to an array: is every value finite, which one is the largest, what is the sum?
- * 5. Steps with arrays: fill, copy, add, scale.
+ * - One number: is it finite, is it a probability, does it stand between two others, and what is
+ *   the value there?
+ * - Whole numbers: does one stand between two others, which of two sizes is smaller, how many
+ *   groups does a count need?
+ * - The bits of a word: turn them, mix them.
+ * - Questions about an array: is every value finite, which one is the largest, what is the sum?
+ * - Steps with arrays: fill, copy, add, scale.
  *
  * Every function is static inline: they are small and called often, so the compiler can place
  * their code where they are called. Those whose names begin with num_internal_ are parts of
@@ -34,8 +34,7 @@
  * the suffix f, and for long double with the suffix l. So no number is converted before a
  * question: a long double just above 1 is 1 as a double, and would be a probability then.
  *
- * A question gives 1 for yes and 0 for no. A NaN is never finite, a probability, or between
- * two numbers.
+ * A NaN is never finite, a probability, or between two numbers.
  *
  * What a function reads comes first, then the place for its results, and the count is the last
  * one. Two arrays with different lengths have a count each. An array may be NULL when its
@@ -55,8 +54,8 @@
 #define NUM_H
 
 #include <float.h>
-#include <limits.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -73,30 +72,30 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libnum needs the usua
 /**
  * Tell whether a number is finite and above 0: a learning rate, a divisor.
  *
- * The question `value > 0.0` alone lets infinity through.
+ * The question value > 0.0 alone lets infinity through.
  *
  * @param double value
  *   The number.
  *
- * @return int
- *   1 when it is; otherwise 0, also for NaN.
+ * @return bool
+ *   true when it is; otherwise false, also for NaN.
  */
-static inline int num_is_finite_positive(double value) {
+static inline bool num_is_finite_positive(double value) {
   return isfinite(value) && value > 0.0;
 }
 
 /**
  * Tell whether a number is finite, and 0 or above: a weight, a tolerance.
  *
- * The question `value < 0.0` for a wrong number lets NaN and infinity through.
+ * The question value < 0.0 for a wrong number lets NaN and infinity through.
  *
  * @param double value
  *   The number.
  *
- * @return int
- *   1 when it is, also for -0.0; otherwise 0, also for NaN.
+ * @return bool
+ *   true when it is, also for -0.0; otherwise false, also for NaN.
  */
-static inline int num_is_finite_non_negative(double value) {
+static inline bool num_is_finite_non_negative(double value) {
   return isfinite(value) && value >= 0.0;
 }
 
@@ -106,10 +105,10 @@ static inline int num_is_finite_non_negative(double value) {
  * @param double value
  *   The number.
  *
- * @return int
- *   1 when it is, also for -0.0; otherwise 0, also for NaN.
+ * @return bool
+ *   true when it is, also for -0.0; otherwise false, also for NaN.
  */
-static inline int num_is_probability(double value) {
+static inline bool num_is_probability(double value) {
   return value >= 0.0 && value <= 1.0;
 }
 
@@ -119,10 +118,10 @@ static inline int num_is_probability(double value) {
  * @param float value
  *   The number.
  *
- * @return int
- *   1 when it is, also for -0.0; otherwise 0, also for NaN.
+ * @return bool
+ *   true when it is, also for -0.0; otherwise false, also for NaN.
  */
-static inline int num_is_probabilityf(float value) {
+static inline bool num_is_probabilityf(float value) {
   return value >= 0.0F && value <= 1.0F;
 }
 
@@ -132,10 +131,10 @@ static inline int num_is_probabilityf(float value) {
  * @param long double value
  *   The number.
  *
- * @return int
- *   1 when it is, also for -0.0; otherwise 0, also for NaN.
+ * @return bool
+ *   true when it is, also for -0.0; otherwise false, also for NaN.
  */
-static inline int num_is_probabilityl(long double value) {
+static inline bool num_is_probabilityl(long double value) {
   return value >= 0.0L && value <= 1.0L;
 }
 
@@ -148,10 +147,10 @@ static inline int num_is_probabilityl(long double value) {
  * @param double value
  *   The number.
  *
- * @return int
- *   1 when it is, also for -0.0; otherwise 0, also for NaN.
+ * @return bool
+ *   true when it is, also for -0.0; otherwise false, also for NaN.
  */
-static inline int num_is_probability_below_one(double value) {
+static inline bool num_is_probability_below_one(double value) {
   return value >= 0.0 && value < 1.0;
 }
 
@@ -168,10 +167,10 @@ static inline int num_is_probability_below_one(double value) {
  * @param double largest
  *   The largest one.
  *
- * @return int
- *   1 when it does; otherwise 0, also when one of the three is NaN.
+ * @return bool
+ *   true when it does; otherwise false, also when one of the three is NaN.
  */
-static inline int num_is_between(double value, double smallest, double largest) {
+static inline bool num_is_between(double value, double smallest, double largest) {
   return value >= smallest && value <= largest;
 }
 
@@ -254,7 +253,7 @@ static inline long double num_weighl(long double value, long double weight) {
  * Formula: |value - expected| / |expected|
  *
  * It is also infinity when a step of the formula is too large for a double: for 1e308 beside
- * -1e308, where 2 would be right. So a question like `share <= 0.01` is still answered right.
+ * -1e308, where 2 would be right. So a question like share <= 0.01 is still answered right.
  *
  * @param double value
  *   The number.
@@ -334,10 +333,10 @@ static inline double num_interpolate(const struct num_point *first, const struct
  * @param int largest
  *   The largest one.
  *
- * @return int
- *   1 when it does; otherwise 0.
+ * @return bool
+ *   true when it does; otherwise false.
  */
-static inline int num_is_int_between(int value, int smallest, int largest) {
+static inline bool num_is_int_between(int value, int smallest, int largest) {
   return value >= smallest && value <= largest;
 }
 
@@ -351,10 +350,10 @@ static inline int num_is_int_between(int value, int smallest, int largest) {
  * @param size_t largest
  *   The largest one.
  *
- * @return int
- *   1 when it does; otherwise 0.
+ * @return bool
+ *   true when it does; otherwise false.
  */
-static inline int num_is_size_between(size_t size, size_t smallest, size_t largest) {
+static inline bool num_is_size_between(size_t size, size_t smallest, size_t largest) {
   return size >= smallest && size <= largest;
 }
 
@@ -389,19 +388,6 @@ static inline size_t num_larger_size(size_t first, size_t second) {
 }
 
 /**
- * Tell whether an int can hold a size, before it is converted to one.
- *
- * @param size_t size
- *   The size.
- *
- * @return int
- *   1 when it can; otherwise 0.
- */
-static inline int num_fits_int(size_t size) {
-  return size <= (size_t)INT_MAX;
-}
-
-/**
  * Find the greatest common divisor of two sizes, with the algorithm of Euclid.
  *
  * @param size_t first
@@ -426,7 +412,7 @@ static inline size_t num_greatest_common_divisor(size_t first, size_t second) {
 /**
  * Divide a size by another one, and round up: how many groups of a fixed size hold so many things?
  *
- * It is right for every count. The usual `(count + divisor - 1) / divisor` isn't: for a count close
+ * It is right for every count. The usual (count + divisor - 1) / divisor isn't: for a count close
  * to SIZE_MAX the sum wraps around, and the result is 0 or far too small.
  *
  * @param size_t count
@@ -478,15 +464,15 @@ static inline size_t num_find_pair(size_t smaller, size_t larger, size_t count) 
  *
  * @param uint64_t word
  *   The word.
- * @param unsigned bit_count
+ * @param size_t bit_count
  *   By how many places. A whole turn of 64 changes nothing.
  *
  * @return uint64_t
  *   The turned word.
  */
-static inline uint64_t num_rotate_left64(uint64_t word, unsigned bit_count) {
-  unsigned left_count = bit_count % 64;
-  unsigned right_count = (64 - left_count) % 64; // A shift by all 64 places isn't defined in C.
+static inline uint64_t num_rotate_left64(uint64_t word, size_t bit_count) {
+  size_t left_count = bit_count % 64;
+  size_t right_count = (64 - left_count) % 64; // A shift by all 64 places isn't defined in C.
   return (word << left_count) | (word >> right_count);
 }
 
@@ -496,15 +482,15 @@ static inline uint64_t num_rotate_left64(uint64_t word, unsigned bit_count) {
  *
  * @param uint32_t word
  *   The word.
- * @param unsigned bit_count
+ * @param size_t bit_count
  *   By how many places. A whole turn of 32 changes nothing.
  *
  * @return uint32_t
  *   The turned word.
  */
-static inline uint32_t num_rotate_right32(uint32_t word, unsigned bit_count) {
-  unsigned right_count = bit_count % 32;
-  unsigned left_count = (32 - right_count) % 32; // A shift by all 32 places isn't defined in C.
+static inline uint32_t num_rotate_right32(uint32_t word, size_t bit_count) {
+  size_t right_count = bit_count % 32;
+  size_t left_count = (32 - right_count) % 32; // A shift by all 32 places isn't defined in C.
   return (word >> right_count) | (word << left_count);
 }
 
@@ -545,16 +531,16 @@ static inline uint64_t num_mix64(uint64_t word) {
  * @param size_t count
  *   How many there are.
  *
- * @return int
- *   1 when all are, also when there are none; otherwise 0.
+ * @return bool
+ *   true when all are, also when there are none; otherwise false.
  */
-static inline int num_are_finite(const double *values, size_t count) {
+static inline bool num_are_finite(const double *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (!isfinite(values[i])) {
-      return 0;
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 /**
@@ -566,16 +552,16 @@ static inline int num_are_finite(const double *values, size_t count) {
  * @param size_t count
  *   How many there are.
  *
- * @return int
- *   1 when all are, also for -0.0 and when there are none; otherwise 0.
+ * @return bool
+ *   true when all are, also for -0.0 and when there are none; otherwise false.
  */
-static inline int num_are_finite_non_negative(const double *values, size_t count) {
+static inline bool num_are_finite_non_negative(const double *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (!num_is_finite_non_negative(values[i])) {
-      return 0;
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 /**
@@ -591,17 +577,17 @@ static inline int num_are_finite_non_negative(const double *values, size_t count
  * @param size_t count
  *   How many there are.
  *
- * @return int
- *   1 when all are, also when there are none; otherwise 0, also when one or the limit is NaN. No
- *   value is within a limit below 0.
+ * @return bool
+ *   true when all are, also when there are none; otherwise false, also when one or the limit is
+ *   NaN. No value is within a limit below 0.
  */
-static inline int num_are_within(const double *values, double limit, size_t count) {
+static inline bool num_are_within(const double *values, double limit, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (!(fabs(values[i]) <= limit)) {
-      return 0;
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 /**
@@ -613,58 +599,58 @@ static inline int num_are_within(const double *values, double limit, size_t coun
  * @param size_t count
  *   How many there are.
  *
- * @return int
- *   1 when all are, also when there are none; otherwise 0.
+ * @return bool
+ *   true when all are, also when there are none; otherwise false.
  */
-static inline int num_are_probabilities(const double *values, size_t count) {
+static inline bool num_are_probabilities(const double *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (!num_is_probability(values[i])) {
-      return 0;
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 /**
- * Tell whether every value of an array of floats is a probability. It stops
- * at the first one that isn't.
+ * Tell whether every value of an array of floats is a probability. It stops at the first
+ * one that isn't.
  *
  * @param const float *values
  *   The values.
  * @param size_t count
  *   How many there are.
  *
- * @return int
- *   1 when all are, also when there are none; otherwise 0.
+ * @return bool
+ *   true when all are, also when there are none; otherwise false.
  */
-static inline int num_are_probabilitiesf(const float *values, size_t count) {
+static inline bool num_are_probabilitiesf(const float *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (!num_is_probabilityf(values[i])) {
-      return 0;
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 /**
- * Tell whether every value of an array of long doubles is a probability. It stops
- * at the first one that isn't.
+ * Tell whether every value of an array of long doubles is a probability. It stops at the first
+ * one that isn't.
  *
  * @param const long double *values
  *   The values.
  * @param size_t count
  *   How many there are.
  *
- * @return int
- *   1 when all are, also when there are none; otherwise 0.
+ * @return bool
+ *   true when all are, also when there are none; otherwise false.
  */
-static inline int num_are_probabilitiesl(const long double *values, size_t count) {
+static inline bool num_are_probabilitiesl(const long double *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (!num_is_probabilityl(values[i])) {
-      return 0;
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 /**
@@ -675,16 +661,16 @@ static inline int num_are_probabilitiesl(const long double *values, size_t count
  * @param size_t count
  *   How many there are.
  *
- * @return int
- *   1 when it does; otherwise 0, also when it has no values.
+ * @return bool
+ *   true when it does; otherwise false, also when it has no values.
  */
-static inline int num_holds_nan(const double *values, size_t count) {
+static inline bool num_has_nan(const double *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (isnan(values[i])) {
-      return 1;
+      return true;
     }
   }
-  return 0;
+  return false;
 }
 
 /**
@@ -697,16 +683,16 @@ static inline int num_holds_nan(const double *values, size_t count) {
  * @param size_t count
  *   How many sizes it has.
  *
- * @return int
- *   1 when it does; otherwise 0, also when it has none.
+ * @return bool
+ *   true when it does; otherwise false, also when it has none.
  */
-static inline int num_holds_size(size_t size, const size_t *sizes, size_t count) {
+static inline bool num_has_size(size_t size, const size_t *sizes, size_t count) {
   for (size_t i = 0; i < count; i++) {
     if (sizes[i] == size) {
-      return 1;
+      return true;
     }
   }
-  return 0;
+  return false;
 }
 
 /**
@@ -731,23 +717,20 @@ static inline size_t num_count_size(size_t size, const size_t *sizes, size_t cou
 }
 
 /**
- * Count the values of an array that aren't 0. In a list of answers, 1 for yes and 0 for no, that
- * is how many are yes.
+ * Count the answers of a list that are yes.
  *
- * Each value other than 0 counts once, also 2 or a negative one.
- *
- * @param const int *values
- *   The array.
+ * @param const bool *answers
+ *   The answers.
  * @param size_t count
- *   How many values it has.
+ *   How many there are.
  *
  * @return size_t
- *   How many of them aren't 0; 0 when the array has none.
+ *   How many of them are true; 0 when there are none.
  */
-static inline size_t num_count_nonzero(const int *values, size_t count) {
+static inline size_t num_count_true(const bool *answers, size_t count) {
   size_t found_count = 0;
   for (size_t i = 0; i < count; i++) {
-    found_count += (values[i] != 0) ? 1 : 0;
+    found_count += answers[i] ? 1 : 0;
   }
   return found_count;
 }
@@ -765,18 +748,18 @@ static inline size_t num_count_nonzero(const int *values, size_t count) {
  * @param size_t count
  *   How many sizes each of the two has.
  *
- * @return int
- *   1 when they do, also when they have none; otherwise 0.
+ * @return bool
+ *   true when they do, also when they have none; otherwise false.
  */
-static inline int num_have_same_sizes(const size_t *first, const size_t *second, size_t count) {
+static inline bool num_has_same_sizes(const size_t *first, const size_t *second, size_t count) {
   for (size_t i = 0; i < count; i++) {
     size_t first_count = num_count_size(first[i], first, count);
     size_t second_count = num_count_size(first[i], second, count);
     if (first_count != second_count) {
-      return 0;
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 /**
@@ -820,7 +803,7 @@ static inline size_t num_count_common_sizes(const size_t *first, size_t first_co
  *
  * @return size_t
  *   The place of the largest value, counted from 0; the first one of several equal values;
- *   `count` when there is none, because the array is empty or has only NaN.
+ *   the count when there is none, because the array is empty or has only NaN.
  */
 static inline size_t num_find_largest(const double *values, size_t count) {
   size_t largest = 0;
@@ -922,17 +905,17 @@ static inline long double num_largestl(const long double *values, size_t count) 
  * @param size_t count
  *   How many values each has.
  *
- * @return int
- *   1 when one begins inside the other one, but not at the same place; otherwise 0, also for two
- *   arrays that stand side by side, and for no values.
+ * @return bool
+ *   true when one begins inside the other one, but not at the same place; otherwise false, also for
+ *   two arrays that stand side by side, and for no values.
  */
-static inline int num_are_shifted(const double *first, const double *second, size_t count) {
+static inline bool num_are_shifted(const double *first, const double *second, size_t count) {
   for (size_t i = 1; i < count; i++) {
     if (&first[i] == second || &second[i] == first) {
-      return 1;
+      return true;
     }
   }
-  return 0;
+  return false;
 }
 
 /**
@@ -945,17 +928,17 @@ static inline int num_are_shifted(const double *first, const double *second, siz
  * @param size_t count
  *   How many values each has.
  *
- * @return int
- *   1 when one begins inside the other one, but not at the same place; otherwise 0, also for two
- *   arrays that stand side by side, and for no values.
+ * @return bool
+ *   true when one begins inside the other one, but not at the same place; otherwise false, also for
+ *   two arrays that stand side by side, and for no values.
  */
-static inline int num_are_shiftedf(const float *first, const float *second, size_t count) {
+static inline bool num_are_shiftedf(const float *first, const float *second, size_t count) {
   for (size_t i = 1; i < count; i++) {
     if (&first[i] == second || &second[i] == first) {
-      return 1;
+      return true;
     }
   }
-  return 0;
+  return false;
 }
 
 /**
@@ -969,17 +952,17 @@ static inline int num_are_shiftedf(const float *first, const float *second, size
  * @param size_t count
  *   How many values each has.
  *
- * @return int
- *   1 when one begins inside the other one, but not at the same place; otherwise 0, also for two
- *   arrays that stand side by side, and for no values.
+ * @return bool
+ *   true when one begins inside the other one, but not at the same place; otherwise false, also for
+ *   two arrays that stand side by side, and for no values.
  */
-static inline int num_are_shiftedl(const long double *first, const long double *second, size_t count) {
+static inline bool num_are_shiftedl(const long double *first, const long double *second, size_t count) {
   for (size_t i = 1; i < count; i++) {
     if (&first[i] == second || &second[i] == first) {
-      return 1;
+      return true;
     }
   }
-  return 0;
+  return false;
 }
 
 /**
@@ -1121,14 +1104,14 @@ static inline double num_subtract_products(double start, const double *first, co
  *
  * @param double value
  *   The number.
- * @param double *values
+ * @param double *values_out
  *   The array.
  * @param size_t count
  *   How many values it has.
  */
-static inline void num_fill(double value, double *values, size_t count) {
+static inline void num_fill(double value, double *values_out, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    values[i] = value;
+    values_out[i] = value;
   }
 }
 
@@ -1136,14 +1119,14 @@ static inline void num_fill(double value, double *values, size_t count) {
  * Write its own place into each element of an array: 0, 1, 2 and so on. A program begins with it to
  * shuffle or sort an order, or to draw from a pool.
  *
- * @param size_t *places
+ * @param size_t *places_out
  *   The array.
  * @param size_t count
  *   How many elements it has. With 0 nothing is written.
  */
-static inline void num_fill_places(size_t *places, size_t count) {
+static inline void num_fill_places(size_t *places_out, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    places[i] = i;
+    places_out[i] = i;
   }
 }
 
@@ -1154,95 +1137,95 @@ static inline void num_fill_places(size_t *places, size_t count) {
  *
  * @param const double *source
  *   The values.
- * @param double *copies
+ * @param double *copies_out
  *   The place for the copies.
  * @param size_t count
  *   How many there are.
  */
-static inline void num_copy(const double *source, double *copies, size_t count) {
+static inline void num_copy(const double *source, double *copies_out, size_t count) {
   // C doesn't allow NULL for memmove(), also when there is nothing to copy.
   if (count > 0) {
-    memmove(copies, source, count * sizeof(double));
+    memmove(copies_out, source, count * sizeof(double));
   }
 }
 
 /**
  * Add two arrays, value by value.
  *
- * Formula: sums[i] = first[i] + second[i]
+ * Formula: sums_out[i] = first[i] + second[i]
  *
  * @param const double *first
  *   The values of the first array.
  * @param const double *second
  *   The values of the second array.
- * @param double *sums
+ * @param double *sums_out
  *   The place for the sums.
  * @param size_t count
  *   How many values each array has.
  */
-static inline void num_add(const double *first, const double *second, double *sums, size_t count) {
+static inline void num_add(const double *first, const double *second, double *sums_out, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    sums[i] = first[i] + second[i];
+    sums_out[i] = first[i] + second[i];
   }
 }
 
 /**
  * Subtract the second array from the first one, value by value.
  *
- * Formula: differences[i] = first[i] - second[i]
+ * Formula: differences_out[i] = first[i] - second[i]
  *
  * @param const double *first
  *   The values of the first array.
  * @param const double *second
  *   The values of the second array.
- * @param double *differences
+ * @param double *differences_out
  *   The place for the differences.
  * @param size_t count
  *   How many values each array has.
  */
-static inline void num_subtract(const double *first, const double *second, double *differences, size_t count) {
+static inline void num_subtract(const double *first, const double *second, double *differences_out, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    differences[i] = first[i] - second[i];
+    differences_out[i] = first[i] - second[i];
   }
 }
 
 /**
  * Multiply two arrays, value by value.
  *
- * Formula: products[i] = first[i] * second[i]
+ * Formula: products_out[i] = first[i] * second[i]
  *
  * @param const double *first
  *   The values of the first array.
  * @param const double *second
  *   The values of the second array.
- * @param double *products
+ * @param double *products_out
  *   The place for the products.
  * @param size_t count
  *   How many values each array has.
  */
-static inline void num_multiply(const double *first, const double *second, double *products, size_t count) {
+static inline void num_multiply(const double *first, const double *second, double *products_out, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    products[i] = first[i] * second[i];
+    products_out[i] = first[i] * second[i];
   }
 }
 
 /**
  * Multiply every value of an array by one factor.
  *
- * Formula: products[i] = factor * values[i]
+ * Formula: products_out[i] = factor * values[i]
  *
  * @param double factor
  *   The factor.
  * @param const double *values
  *   The values.
- * @param double *products
+ * @param double *products_out
  *   The place for the products.
  * @param size_t count
  *   How many values each array has.
  */
-static inline void num_scale(double factor, const double *values, double *products, size_t count) {
+static inline void num_scale(double factor, const double *values, double *products_out, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    products[i] = factor * values[i];
+    products_out[i] = factor * values[i];
   }
 }
 
@@ -1250,20 +1233,20 @@ static inline void num_scale(double factor, const double *values, double *produc
  * Divide every value of an array by one divisor. It isn't the same as num_scale() with
  * 1 / divisor, which rounds twice.
  *
- * Formula: quotients[i] = values[i] / divisor
+ * Formula: quotients_out[i] = values[i] / divisor
  *
  * @param double divisor
  *   The divisor.
  * @param const double *values
  *   The values.
- * @param double *quotients
+ * @param double *quotients_out
  *   The place for the quotients.
  * @param size_t count
  *   How many values each array has.
  */
-static inline void num_divide(double divisor, const double *values, double *quotients, size_t count) {
+static inline void num_divide(double divisor, const double *values, double *quotients_out, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    quotients[i] = values[i] / divisor;
+    quotients_out[i] = values[i] / divisor;
   }
 }
 
@@ -1295,12 +1278,14 @@ static inline void num_add_multiple(double factor, const double *values, double 
  *
  * The times beside these constants come from gcc 15.2 with -O3, on an AMD Ryzen AI MAX+ 395.
  */
-#define NUM_ROWS_PER_PASS 4
+#define NUM_INTERNAL_ROWS_PER_PASS 4
 
 /**
  * The sums that num_add_multiples() calculates side by side. With 8 the processor waits for its
  * additions, and many rows take up to half as long again. With 32 a few rows take up to four times
  * as long, and only many rows gain a little.
+ *
+ * A caller that cuts its own work into blocks takes this size, as libdense does.
  */
 #define NUM_SUMS_PER_BLOCK 16
 
@@ -1308,7 +1293,7 @@ static inline void num_add_multiple(double factor, const double *values, double 
  * The sums of a smaller block, for those that are left. Without it, 8 sums of many rows take more
  * than twice as long: the compiler makes its fastest code only for a number of sums that it knows.
  */
-#define NUM_SUMS_PER_HALF_BLOCK 8
+#define NUM_INTERNAL_SUMS_PER_HALF_BLOCK 8
 
 /**
  * Some rows of values and a factor for each of them: what num_add_multiples() adds up.
@@ -1372,8 +1357,9 @@ static inline double num_internal_add_product(double sum, double factor, double 
 }
 
 /**
- * Add the products of one column to its sum, for the first NUM_ROWS_PER_PASS rows. They are written
- * out: with a loop over them, gcc takes up to three times as long with -O2, and as long with -O3.
+ * Add the products of one column to its sum, for the first NUM_INTERNAL_ROWS_PER_PASS rows. They
+ * are written out: with a loop over them, gcc takes up to three times as long with -O2, and as
+ * long with -O3.
  *
  * @param const struct num_multiples *multiples
  *   The rows and their factors.
@@ -1397,7 +1383,8 @@ static inline double num_internal_add_column(const struct num_multiples *multipl
 }
 
 /**
- * Add the products of the first NUM_ROWS_PER_PASS rows to the sums from one place up to another.
+ * Add the products of the first NUM_INTERNAL_ROWS_PER_PASS rows to the sums from one place up to
+ * another.
  *
  * @param const struct num_multiples *multiples
  *   The rows and their factors.
@@ -1415,7 +1402,8 @@ static inline void num_internal_add_columns(const struct num_multiples *multiple
 }
 
 /**
- * Add the products of the first NUM_ROWS_PER_PASS rows to some sums, in one pass over them.
+ * Add the products of the first NUM_INTERNAL_ROWS_PER_PASS rows to some sums, in one pass over
+ * them.
  *
  * Each half of a whole block has a loop of its own. With a single loop, gcc joins two passes to one
  * of eight rows when a program calls num_add_multiples() in one place. The sums stay in memory
@@ -1497,9 +1485,9 @@ static inline struct num_multiples num_internal_skip_rows(const struct num_multi
  */
 static inline void num_internal_add_rows(const struct num_multiples *multiples, double *sums, size_t count) {
   struct num_multiples rest = *multiples;
-  while (rest.row_count >= NUM_ROWS_PER_PASS) {
+  while (rest.row_count >= NUM_INTERNAL_ROWS_PER_PASS) {
     num_internal_add_pass(&rest, sums, count);
-    rest = num_internal_skip_rows(&rest, NUM_ROWS_PER_PASS);
+    rest = num_internal_skip_rows(&rest, NUM_INTERNAL_ROWS_PER_PASS);
   }
   while (rest.row_count > 0) {
     num_add_multiple(rest.factors[0], rest.rows, sums, count);
@@ -1545,9 +1533,9 @@ static inline void num_internal_add_block(const struct num_multiples *multiples,
  */
 static inline void num_internal_add_last_sums(const struct num_multiples *multiples, double *sums, size_t count) {
   size_t done = 0;
-  if (count >= NUM_SUMS_PER_HALF_BLOCK) {
-    num_internal_add_block(multiples, sums, NUM_SUMS_PER_HALF_BLOCK);
-    done = NUM_SUMS_PER_HALF_BLOCK;
+  if (count >= NUM_INTERNAL_SUMS_PER_HALF_BLOCK) {
+    num_internal_add_block(multiples, sums, NUM_INTERNAL_SUMS_PER_HALF_BLOCK);
+    done = NUM_INTERNAL_SUMS_PER_HALF_BLOCK;
   }
   if (done < count) {
     const struct num_multiples columns = num_internal_find_part(multiples, 0, done);

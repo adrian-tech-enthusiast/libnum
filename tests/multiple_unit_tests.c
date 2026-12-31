@@ -19,6 +19,7 @@
  */
 
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -186,8 +187,8 @@ static struct num_multiples start_arrays(struct multiple_arrays *arrays, const s
   for (size_t i = 0; i < SUM_ROOM; i++) {
     // The sum of column c stands at place c + 1.
     size_t place = i % COLUMN_PERIOD;
-    int is_zero = (place == COLUMN_NEGATIVE_ZERO + 1 || place == COLUMN_ZERO + 1);
-    arrays->room[i] = (is_zero != 0) ? -0.0 : 1000.1 + (double)i;
+    bool is_zero = (place == COLUMN_NEGATIVE_ZERO + 1 || place == COLUMN_ZERO + 1);
+    arrays->room[i] = (is_zero) ? -0.0 : 1000.1 + (double)i;
   }
   struct num_multiples multiples = *shape;
   multiples.factors = factors;
@@ -239,9 +240,9 @@ static int check_rows(size_t row_count, size_t gap) {
     const struct num_multiples multiples = start_arrays(&arrays, &shape, count);
     add_in_other_ways(&arrays, &multiples, count);
     num_add_multiples(&multiples, &arrays.room[1], count);
-    int is_expected = unit_test_are_same_numbers(arrays.room, arrays.expected, SUM_ROOM);
-    int is_as_one_by_one = unit_test_are_same_numbers(arrays.room, arrays.one_by_one, SUM_ROOM);
-    same_count += (is_expected != 0 && is_as_one_by_one != 0) ? 1 : 0;
+    bool is_expected = unit_test_are_same_numbers(arrays.room, arrays.expected, SUM_ROOM);
+    bool is_as_one_by_one = unit_test_are_same_numbers(arrays.room, arrays.one_by_one, SUM_ROOM);
+    same_count += (is_expected && is_as_one_by_one) ? 1 : 0;
   }
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "num_add_multiples() with %zu rows and %zu values between two", row_count, gap); // The room is enough for each name.
