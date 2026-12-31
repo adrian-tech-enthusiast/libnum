@@ -272,8 +272,8 @@ static inline double num_mean(const double *values, size_t count) {
 /**
  * Add up the products of two arrays, value by value, from a start value on.
  *
- * With a start of 0.0 it is the dot product. A sum that has a bias begins with it: added at the
- * end, it would give other last bits.
+ * A sum that has a bias begins with it: added at the end, it would give other last bits. Without a
+ * start value, num_dot_product() says it shorter.
  *
  * Formula: start + first[0] * second[0] + first[1] * second[1] + ...
  *
@@ -296,6 +296,25 @@ static inline double num_sum_products(double start, const double *first, const d
     sum = sum + product;
   }
   return sum;
+}
+
+/**
+ * Give the dot product of two arrays: the sum of their products, value by value.
+ *
+ * Formula: first[0] * second[0] + first[1] * second[1] + ...
+ *
+ * @param const double *first
+ *   The values of the first array.
+ * @param const double *second
+ *   The values of the second array.
+ * @param size_t count
+ *   How many values each array has.
+ *
+ * @return double
+ *   The sum; 0 when there are no values.
+ */
+static inline double num_dot_product(const double *first, const double *second, size_t count) {
+  return num_sum_products(0.0, first, second, count);
 }
 
 /**
@@ -341,6 +360,18 @@ static inline void num_fill(double value, double *values_out, size_t count) {
   for (size_t i = 0; i < count; i++) {
     values_out[i] = value;
   }
+}
+
+/**
+ * Set every value of an array to 0.
+ *
+ * @param double *values_out
+ *   The array.
+ * @param size_t count
+ *   How many values it has.
+ */
+static inline void num_clear(double *values_out, size_t count) {
+  num_fill(0.0, values_out, count);
 }
 
 /**
