@@ -40,6 +40,13 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libnum needs the usua
 #endif
 
 /**
+ * A full turn as an angle: 2 times pi, as the double that is the nearest one to it. The functions
+ * of math.h measure an angle in this way, and C has no name for the number. M_PI, which many
+ * systems have, is missing when a program asks for C alone, as with -std=c11.
+ */
+#define NUM_TWO_PI 6.283185307179586
+
+/**
  * Tell whether a number is finite and above 0: a learning rate, a divisor.
  *
  * The question value > 0.0 alone lets infinity through.
