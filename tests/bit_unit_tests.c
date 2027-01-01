@@ -20,7 +20,6 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <test.h>
 #include "../include/num.h"
 #include "bit_unit_tests.h"
@@ -35,10 +34,10 @@
  * places isn't defined in C, and gives the right word on many machines: only the sanitizers
  * notice one.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_left_turns(void) {
+static size_t check_left_turns(void) {
   uint64_t start = UINT64_C(0x8123456789ABCDEF);
   uint64_t expected = start;
   size_t wrong_count = 0;
@@ -49,18 +48,18 @@ static int check_left_turns(void) {
     expected = (expected << 1) | top_bit;
   }
   uint64_t by_a_byte = num_rotate_left64(start, 8);
-  int failure_count = unit_test_report("num_rotate_left64()", by_a_byte == UINT64_C(0x23456789ABCDEF81), "by 8 places");
-  return failure_count + unit_test_report("num_rotate_left64()", wrong_count == 0, "by 0 to 130 places, the same as one place after the other");
+  size_t failure_count = unit_test_report("num_rotate_left64()", "by 8 places", by_a_byte == UINT64_C(0x23456789ABCDEF81));
+  return failure_count + unit_test_report("num_rotate_left64()", "by 0 to 130 places, the same as one place after the other", wrong_count == 0);
 }
 
 /**
  * Turn a word of 32 bits by one place after the other, and compare each time. Only the
  * sanitizers notice a shift by all 32 places, as with the 64 above.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_right_turns(void) {
+static size_t check_right_turns(void) {
   uint32_t start = UINT32_C(0x81234567);
   uint32_t expected = start;
   size_t wrong_count = 0;
@@ -71,8 +70,8 @@ static int check_right_turns(void) {
     expected = (expected >> 1) | (bottom_bit << 31);
   }
   uint32_t by_a_byte = num_rotate_right32(start, 8);
-  int failure_count = unit_test_report("num_rotate_right32()", by_a_byte == UINT32_C(0x67812345), "by 8 places");
-  return failure_count + unit_test_report("num_rotate_right32()", wrong_count == 0, "by 0 to 130 places, the same as one place after the other");
+  size_t failure_count = unit_test_report("num_rotate_right32()", "by 8 places", by_a_byte == UINT32_C(0x67812345));
+  return failure_count + unit_test_report("num_rotate_right32()", "by 0 to 130 places, the same as one place after the other", wrong_count == 0);
 }
 
 /**
@@ -90,10 +89,10 @@ static const uint64_t known_numbers[] = {
 /**
  * Mix the states of the generator.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_mixed_words(void) {
+static size_t check_mixed_words(void) {
   uint64_t state = 1234567;
   size_t wrong_count = 0;
   for (size_t i = 0; i < sizeof(known_numbers) / sizeof(known_numbers[0]); i++) {
@@ -102,17 +101,17 @@ static int check_mixed_words(void) {
     wrong_count += (mixed != known_numbers[i]) ? 1 : 0;
   }
   uint64_t mixed_zero = num_mix64(0);
-  int failure_count = unit_test_report("num_mix64()", wrong_count == 0, "the first numbers of SplitMix64");
-  return failure_count + unit_test_report("num_mix64()", mixed_zero == 0, "0 stays 0");
+  size_t failure_count = unit_test_report("num_mix64()", "the first numbers of SplitMix64", wrong_count == 0);
+  return failure_count + unit_test_report("num_mix64()", "0 stays 0", mixed_zero == 0);
 }
 
 /**
  * Take the numbers of the generator one after the other, and each of them alone.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_generator(void) {
+static size_t check_generator(void) {
   uint64_t seed = 1234567;
   uint64_t state = seed;
   size_t wrong_count = 0;
@@ -124,23 +123,23 @@ static int check_generator(void) {
     uint64_t number_alone = num_next_splitmix64(&place);
     wrong_place_count += (number_alone != known_numbers[i] || place != state) ? 1 : 0;
   }
-  int failure_count = unit_test_report("num_next_splitmix64()", wrong_count == 0, "the known numbers, one after the other");
-  failure_count += unit_test_report("num_next_splitmix64()", wrong_place_count == 0, "each known number alone, with the step");
+  size_t failure_count = unit_test_report("num_next_splitmix64()", "the known numbers, one after the other", wrong_count == 0);
+  failure_count += unit_test_report("num_next_splitmix64()", "each known number alone, with the step", wrong_place_count == 0);
 
   // The state of 0 is one like every other, and a sum above the largest number begins at 0 again.
   uint64_t zero_state = 0;
   uint64_t zero_number = num_next_splitmix64(&zero_state);
-  failure_count += unit_test_report("num_next_splitmix64()", zero_number == UINT64_C(0xE220A8397B1DCDAF), "the first number for the seed 0");
+  failure_count += unit_test_report("num_next_splitmix64()", "the first number for the seed 0", zero_number == UINT64_C(0xE220A8397B1DCDAF));
   uint64_t last_state = 0 - NUM_SPLITMIX64_STEP;
   uint64_t last_number = num_next_splitmix64(&last_state);
-  return failure_count + unit_test_report("num_next_splitmix64()", last_state == 0 && last_number == 0, "the state begins at 0 again");
+  return failure_count + unit_test_report("num_next_splitmix64()", "the state begins at 0 again", last_state == 0 && last_number == 0);
 }
 
 /** {@inheritdoc} */
-int run_bit_unit_tests(void) {
-  int failure_count = check_left_turns();
+size_t run_bit_unit_tests(void) {
+  size_t failure_count = check_left_turns();
   failure_count += check_right_turns();
   failure_count += check_mixed_words();
   failure_count += check_generator();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

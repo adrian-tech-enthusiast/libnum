@@ -21,12 +21,14 @@
 #ifndef ARRAY_STEP_UNIT_TESTS_H
 #define ARRAY_STEP_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Take each step with every number of values, into another array and into its own one.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_array_step_unit_tests(void);
+size_t run_array_step_unit_tests(void);
 
 #endif // ARRAY_STEP_UNIT_TESTS_H

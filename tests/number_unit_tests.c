@@ -22,8 +22,9 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include <test.h>
+#include <test_float.h>
+#include <test_long_double.h>
 #include "../include/num.h"
 #include "../include/num_float.h"
 #include "../include/num_long_double.h"
@@ -108,11 +109,11 @@ static const struct number_case number_cases[] = {
 /**
  * Ask the five questions about each number.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_numbers(void) {
-  int failure_count = 0;
+static size_t check_numbers(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(number_cases) / sizeof(number_cases[0]); i++) {
     const struct number_case *test = &number_cases[i];
     bool is_finite = num_is_finite(test->value);
@@ -120,11 +121,11 @@ static int check_numbers(void) {
     bool is_non_negative = num_is_finite_non_negative(test->value);
     bool is_probability = num_is_probability(test->value);
     bool is_below_one = num_is_probability_below_one(test->value);
-    failure_count += unit_test_report("num_is_finite()", is_finite == test->is_finite, test->name);
-    failure_count += unit_test_report("num_is_finite_positive()", is_positive == test->is_positive, test->name);
-    failure_count += unit_test_report("num_is_finite_non_negative()", is_non_negative == test->is_non_negative, test->name);
-    failure_count += unit_test_report("num_is_probability()", is_probability == test->is_probability, test->name);
-    failure_count += unit_test_report("num_is_probability_below_one()", is_below_one == test->is_below_one, test->name);
+    failure_count += unit_test_report("num_is_finite()", test->name, is_finite == test->is_finite);
+    failure_count += unit_test_report("num_is_finite_positive()", test->name, is_positive == test->is_positive);
+    failure_count += unit_test_report("num_is_finite_non_negative()", test->name, is_non_negative == test->is_non_negative);
+    failure_count += unit_test_report("num_is_probability()", test->name, is_probability == test->is_probability);
+    failure_count += unit_test_report("num_is_probability_below_one()", test->name, is_below_one == test->is_below_one);
   }
   return failure_count;
 }
@@ -184,17 +185,17 @@ static const struct float_case float_cases[] = {
 /**
  * Ask the two questions about each float.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_floats(void) {
-  int failure_count = 0;
+static size_t check_floats(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(float_cases) / sizeof(float_cases[0]); i++) {
     const struct float_case *test = &float_cases[i];
     bool is_finite = num_is_finitef(test->value);
     bool is_probability = num_is_probabilityf(test->value);
-    failure_count += unit_test_report("num_is_finitef()", is_finite == test->is_finite, test->name);
-    failure_count += unit_test_report("num_is_probabilityf()", is_probability == test->is_probability, test->name);
+    failure_count += unit_test_report("num_is_finitef()", test->name, is_finite == test->is_finite);
+    failure_count += unit_test_report("num_is_probabilityf()", test->name, is_probability == test->is_probability);
   }
   return failure_count;
 }
@@ -270,16 +271,16 @@ static const struct long_double_case fine_cases[] = {
  * @param size_t count
  *   How many cases it has.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_long_double_cases(const struct long_double_case *cases, size_t count) {
-  int failure_count = 0;
+static size_t check_long_double_cases(const struct long_double_case *cases, size_t count) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < count; i++) {
     bool is_finite = num_is_finitel(cases[i].value);
     bool is_probability = num_is_probabilityl(cases[i].value);
-    failure_count += unit_test_report("num_is_finitel()", is_finite == cases[i].is_finite, cases[i].name);
-    failure_count += unit_test_report("num_is_probabilityl()", is_probability == cases[i].is_probability, cases[i].name);
+    failure_count += unit_test_report("num_is_finitel()", cases[i].name, is_finite == cases[i].is_finite);
+    failure_count += unit_test_report("num_is_probabilityl()", cases[i].name, is_probability == cases[i].is_probability);
   }
   return failure_count;
 }
@@ -287,11 +288,11 @@ static int check_long_double_cases(const struct long_double_case *cases, size_t 
 /**
  * Ask the two questions about each long double.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_long_doubles(void) {
-  int failure_count = check_long_double_cases(long_double_cases, sizeof(long_double_cases) / sizeof(long_double_cases[0]));
+static size_t check_long_doubles(void) {
+  size_t failure_count = check_long_double_cases(long_double_cases, sizeof(long_double_cases) / sizeof(long_double_cases[0]));
   if (has_long_double_digits()) {
     failure_count += check_long_double_cases(fine_cases, sizeof(fine_cases) / sizeof(fine_cases[0]));
   }
@@ -374,18 +375,18 @@ static const struct range_case range_cases[] = {
 /**
  * Ask about each range, and cut to it.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_ranges(void) {
-  int failure_count = 0;
+static size_t check_ranges(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(range_cases) / sizeof(range_cases[0]); i++) {
     const struct range_case *test = &range_cases[i];
     bool is_between = num_is_between(test->value, test->smallest, test->largest);
     double clamped = num_clamp(test->value, test->smallest, test->largest);
-    failure_count += unit_test_report("num_is_between()", is_between == test->is_between, test->name);
+    failure_count += unit_test_report("num_is_between()", test->name, is_between == test->is_between);
     bool is_right = unit_test_is_same_number(clamped, test->clamped);
-    failure_count += unit_test_report("num_clamp()", is_right, test->name);
+    failure_count += unit_test_report("num_clamp()", test->name, is_right);
   }
   return failure_count;
 }
@@ -449,16 +450,16 @@ static const struct difference_case difference_cases[] = {
 /**
  * Compare each two numbers.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_differences(void) {
-  int failure_count = 0;
+static size_t check_differences(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(difference_cases) / sizeof(difference_cases[0]); i++) {
     const struct difference_case *test = &difference_cases[i];
     double share = num_relative_difference(test->value, test->expected);
     bool is_right = unit_test_is_same_number(share, test->share);
-    failure_count += unit_test_report("num_relative_difference()", is_right, test->name);
+    failure_count += unit_test_report("num_relative_difference()", test->name, is_right);
   }
   return failure_count;
 }
@@ -540,16 +541,16 @@ static const struct line_case line_cases[] = {
 /**
  * Check each line at one place.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_lines(void) {
-  int failure_count = 0;
+static size_t check_lines(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(line_cases) / sizeof(line_cases[0]); i++) {
     const struct line_case *test = &line_cases[i];
     double value = num_interpolate(test->place, &test->first, &test->second);
     bool is_right = unit_test_is_same_number(value, test->value);
-    failure_count += unit_test_report("num_interpolate()", is_right, test->name);
+    failure_count += unit_test_report("num_interpolate()", test->name, is_right);
   }
   return failure_count;
 }
@@ -617,22 +618,22 @@ static const struct weight_case weight_cases[] = {
 /**
  * Multiply each number by its weight, in the three types.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_weights(void) {
-  int failure_count = 0;
+static size_t check_weights(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(weight_cases) / sizeof(weight_cases[0]); i++) {
     const struct weight_case *test = &weight_cases[i];
     double product = num_weigh((double)test->value, (double)test->weight);
     float productf = num_weighf((float)test->value, (float)test->weight);
     long double productl = num_weighl(test->value, test->weight);
     bool is_right = unit_test_is_same_number(product, (double)test->expected);
-    failure_count += unit_test_report("num_weigh()", is_right, test->name);
+    failure_count += unit_test_report("num_weigh()", test->name, is_right);
     is_right = unit_test_is_same_numberf(productf, (float)test->expected);
-    failure_count += unit_test_report("num_weighf()", is_right, test->name);
+    failure_count += unit_test_report("num_weighf()", test->name, is_right);
     is_right = unit_test_is_same_numberl(productl, test->expected);
-    failure_count += unit_test_report("num_weighl()", is_right, test->name);
+    failure_count += unit_test_report("num_weighl()", test->name, is_right);
   }
   return failure_count;
 }
@@ -641,34 +642,34 @@ static int check_weights(void) {
  * Check that the product of doubles isn't one of floats, and that of long doubles isn't one of
  * doubles.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_digits_of_weights(void) {
+static size_t check_digits_of_weights(void) {
   double product = num_weigh(1.0 + DBL_EPSILON, 0.5);
-  int failure_count = unit_test_report("num_weigh()", product == 0.5 + (DBL_EPSILON / 2.0), "the last digit of a double stays");
+  size_t failure_count = unit_test_report("num_weigh()", "the last digit of a double stays", product == 0.5 + (DBL_EPSILON / 2.0));
   if (!has_long_double_digits()) {
     return failure_count;
   }
   long double productl = num_weighl(1.0L + LDBL_EPSILON, 0.5L);
-  return failure_count + unit_test_report("num_weighl()", productl == 0.5L + (LDBL_EPSILON / 2.0L), "the last digit of a long double stays");
+  return failure_count + unit_test_report("num_weighl()", "the last digit of a long double stays", productl == 0.5L + (LDBL_EPSILON / 2.0L));
 }
 
 /**
  * Compare the full turn with its bits, and with the angle that the cosine gives for a half turn.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_full_turn(void) {
+static size_t check_full_turn(void) {
   double half_turn = acos(-1.0);
-  int failure_count = unit_test_report("NUM_TWO_PI", NUM_TWO_PI == 0x1.921fb54442d18p+2, "has the bits of the nearest double");
-  return failure_count + unit_test_report("NUM_TWO_PI", NUM_TWO_PI == 2.0 * half_turn, "is twice the angle whose cosine is -1");
+  size_t failure_count = unit_test_report("NUM_TWO_PI", "has the bits of the nearest double", NUM_TWO_PI == 0x1.921fb54442d18p+2);
+  return failure_count + unit_test_report("NUM_TWO_PI", "is twice the angle whose cosine is -1", NUM_TWO_PI == 2.0 * half_turn);
 }
 
 /** {@inheritdoc} */
-int run_number_unit_tests(void) {
-  int failure_count = check_numbers();
+size_t run_number_unit_tests(void) {
+  size_t failure_count = check_numbers();
   failure_count += check_floats();
   failure_count += check_long_doubles();
   failure_count += check_ranges();
@@ -677,5 +678,5 @@ int run_number_unit_tests(void) {
   failure_count += check_weights();
   failure_count += check_digits_of_weights();
   failure_count += check_full_turn();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

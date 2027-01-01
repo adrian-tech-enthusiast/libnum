@@ -22,7 +22,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <test.h>
 #include "../include/num.h"
 #include "multiple_unit_tests.h"
@@ -229,10 +228,10 @@ static void add_in_other_ways(struct multiple_arrays *arrays, const struct num_m
  * @param size_t gap
  *   How many values stand between two rows, and between two factors.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_rows(size_t row_count, size_t gap) {
+static size_t check_rows(size_t row_count, size_t gap) {
   static struct multiple_arrays arrays;
   size_t same_count = 0;
   for (size_t count = 0; count <= MOST_SUMS; count++) {
@@ -246,16 +245,16 @@ static int check_rows(size_t row_count, size_t gap) {
   }
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "num_add_multiples() with %zu rows and %zu values between two", row_count, gap); // The room is enough for each name.
-  return unit_test_report(name, same_count == MOST_SUMS + 1, "each sum has the bits of a plain loop, with 0 to 40 sums");
+  return unit_test_report(name, "each sum has the bits of a plain loop, with 0 to 40 sums", same_count == MOST_SUMS + 1);
 }
 
 /**
  * Give no array where nothing is read: no rows, or no sums.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_missing_arrays(void) {
+static size_t check_missing_arrays(void) {
   // The sanitizers stop a function that uses NULL here.
   const struct num_multiples no_rows = {.factor_step = 1, .row_step = MOST_SUMS, .row_count = 0};
   double sums[MOST_SUMS];
@@ -263,7 +262,7 @@ static int check_missing_arrays(void) {
   num_fill(-0.0, sums, MOST_SUMS);
   num_fill(-0.0, expected, MOST_SUMS);
   num_add_multiples(&no_rows, sums, MOST_SUMS);
-  int failure_count = unit_test_identical("num_add_multiples() without an array of rows", sums, expected, MOST_SUMS);
+  size_t failure_count = unit_test_identical("num_add_multiples() without an array of rows", sums, expected, MOST_SUMS);
 
   const double factors[] = {0.7, 0.7};
   const struct num_multiples no_values = {.factors = factors, .factor_step = 1, .row_step = 0, .row_count = 2};
@@ -272,12 +271,12 @@ static int check_missing_arrays(void) {
 }
 
 /** {@inheritdoc} */
-int run_multiple_unit_tests(void) {
-  int failure_count = 0;
+size_t run_multiple_unit_tests(void) {
+  size_t failure_count = 0;
   for (size_t row_count = 0; row_count <= MOST_ROWS; row_count++) {
     failure_count += check_rows(row_count, 0);
     failure_count += check_rows(row_count, MOST_GAP);
   }
   failure_count += check_missing_arrays();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

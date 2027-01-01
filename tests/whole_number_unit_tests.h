@@ -21,12 +21,14 @@
 #ifndef WHOLE_NUMBER_UNIT_TESTS_H
 #define WHOLE_NUMBER_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Compare ints and sizes, up to the largest ones, and find common divisors.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_whole_number_unit_tests(void);
+size_t run_whole_number_unit_tests(void);
 
 #endif // WHOLE_NUMBER_UNIT_TESTS_H
