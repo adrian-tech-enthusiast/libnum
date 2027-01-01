@@ -15,7 +15,7 @@
 
 /**
  * @file num_float.h
- * @brief The questions and the sum of num_check.h and num_array.h for floats.
+ * @brief The questions, the sum and two steps of num_check.h and num_array.h for floats.
  *
  * Each function does what the one without the suffix f does, and that one says more about it. So no
  * number is converted before a question, and none is rounded.
@@ -161,6 +161,34 @@ static inline double num_sumf(const float *values, size_t count) {
     sum = sum + (double)values[i];
   }
   return sum;
+}
+
+/**
+ * Set every value of an array to one number.
+ *
+ * @param float value
+ *   The number.
+ * @param float *values_out
+ *   The array.
+ * @param size_t count
+ *   How many values it has.
+ */
+static inline void num_fillf(float value, float *values_out, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    values_out[i] = value;
+  }
+}
+
+/**
+ * Set every value of an array to 0.
+ *
+ * @param float *values_out
+ *   The array.
+ * @param size_t count
+ *   How many values it has.
+ */
+static inline void num_clearf(float *values_out, size_t count) {
+  num_fillf(0.0F, values_out, count);
 }
 
 #endif // NUM_FLOAT_H

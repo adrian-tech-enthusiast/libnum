@@ -15,7 +15,7 @@
 
 /**
  * @file num_long_double.h
- * @brief The questions and the sum of num_check.h and num_array.h for long doubles.
+ * @brief The questions, the sum and two steps of num_check.h and num_array.h for long doubles.
  *
  * Each function does what the one without the suffix l does, and that one says more about it. So no
  * number is converted before a question: a long double just above 1 is 1 as a double, and would be
@@ -162,6 +162,34 @@ static inline long double num_suml(const long double *values, size_t count) {
     sum = sum + values[i];
   }
   return sum;
+}
+
+/**
+ * Set every value of an array to one number.
+ *
+ * @param long double value
+ *   The number.
+ * @param long double *values_out
+ *   The array.
+ * @param size_t count
+ *   How many values it has.
+ */
+static inline void num_filll(long double value, long double *values_out, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    values_out[i] = value;
+  }
+}
+
+/**
+ * Set every value of an array to 0.
+ *
+ * @param long double *values_out
+ *   The array.
+ * @param size_t count
+ *   How many values it has.
+ */
+static inline void num_clearl(long double *values_out, size_t count) {
+  num_filll(0.0L, values_out, count);
 }
 
 #endif // NUM_LONG_DOUBLE_H
