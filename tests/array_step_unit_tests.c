@@ -19,11 +19,14 @@
  */
 
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <test.h>
+#include <test_arrays.h>
 #include "../include/num.h"
+#include "../include/num_float.h"
+#include "../include/num_long_double.h"
 #include "array_step_unit_tests.h"
 
 /**
@@ -73,6 +76,24 @@ static void fill(const double *first, const double *second, double *results, siz
   (void)first;
   (void)second;
   num_fill(FACTOR, results, count);
+}
+
+/**
+ * Set the results to 0: a step_function.
+ *
+ * @param const double *first
+ *   Not used.
+ * @param const double *second
+ *   Not used.
+ * @param double *results
+ *   The array.
+ * @param size_t count
+ *   How many values it has.
+ */
+static void clear(const double *first, const double *second, double *results, size_t count) {
+  (void)first;
+  (void)second;
+  num_clear(results, count);
 }
 
 /**
@@ -161,6 +182,26 @@ static double give_factor(double first, double second, double before) {
   (void)second;
   (void)before;
   return FACTOR;
+}
+
+/**
+ * Give 0: a value_function.
+ *
+ * @param double first
+ *   Not used.
+ * @param double second
+ *   Not used.
+ * @param double before
+ *   Not used.
+ *
+ * @return double
+ *   0.
+ */
+static double give_zero(double first, double second, double before) {
+  (void)first;
+  (void)second;
+  (void)before;
+  return 0.0;
 }
 
 /**
@@ -325,6 +366,7 @@ struct step_case {
  */
 static const struct step_case step_cases[] = {
   {"num_fill()", fill, give_factor},
+  {"num_clear()", clear, give_zero},
   {"num_copy()", copy, give_first},
   {"num_add()", num_add, add_values},
   {"num_subtract()", num_subtract, subtract_values},
@@ -397,10 +439,10 @@ static void start_arrays(struct step_arrays *arrays) {
  * @param size_t count
  *   How many values it takes.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_step(const struct step_case *test, size_t count) {
+static size_t check_step(const struct step_case *test, size_t count) {
   struct step_arrays arrays;
   start_arrays(&arrays);
   for (size_t i = 0; i < count; i++) {
@@ -419,10 +461,10 @@ static int check_step(const struct step_case *test, size_t count) {
  * @param const struct step_case *test
  *   The step.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_replaced_input(const struct step_case *test) {
+static size_t check_replaced_input(const struct step_case *test) {
   struct step_arrays arrays;
   start_arrays(&arrays);
   double instead_of_first[MOST_VALUES];
@@ -434,7 +476,7 @@ static int check_replaced_input(const struct step_case *test) {
   test->take_step(arrays.first, arrays.second, arrays.second, MOST_VALUES);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s into the second array", test->name); // The room is enough for each name.
-  int failure_count = unit_test_identical(name, arrays.second, instead_of_second, MOST_VALUES);
+  size_t failure_count = unit_test_identical(name, arrays.second, instead_of_second, MOST_VALUES);
 
   start_arrays(&arrays);
   test->take_step(arrays.first, arrays.second, arrays.first, MOST_VALUES);
@@ -453,12 +495,12 @@ static int check_replaced_input(const struct step_case *test) {
 /**
  * Take each step with several numbers of values, into its own arrays, and with no array.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_steps(void) {
+static size_t check_steps(void) {
   static const size_t counts[] = {0, 1, 2, 3, 8, MOST_VALUES};
-  int failure_count = 0;
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(step_cases) / sizeof(step_cases[0]); i++) {
     for (size_t k = 0; k < sizeof(counts) / sizeof(counts[0]); k++) {
       failure_count += check_step(&step_cases[i], counts[k]);
@@ -472,17 +514,17 @@ static int check_steps(void) {
 /**
  * Copy an array into a part of itself, one place forwards and one place backwards.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_shifted_copies(void) {
+static size_t check_shifted_copies(void) {
   double forwards[] = {1.0, 2.0, 3.0, 4.0, 5.0};
   double backwards[] = {1.0, 2.0, 3.0, 4.0, 5.0};
   num_copy(forwards, &forwards[1], 4);
   num_copy(&backwards[1], backwards, 4);
   static const double shifted_forwards[] = {1.0, 1.0, 2.0, 3.0, 4.0};
   static const double shifted_backwards[] = {2.0, 3.0, 4.0, 5.0, 5.0};
-  int failure_count = unit_test_identical("num_copy() one place forwards", forwards, shifted_forwards, 5);
+  size_t failure_count = unit_test_identical("num_copy() one place forwards", forwards, shifted_forwards, 5);
   return failure_count + unit_test_identical("num_copy() one place backwards", backwards, shifted_backwards, 5);
 }
 
@@ -490,32 +532,108 @@ static int check_shifted_copies(void) {
  * Check that num_fill_places() writes 0, 1, 2 and so on, and leaves the element behind the last one
  * as it is.
  *
- * @return int
+ * @return size_t
  *   How many checks failed.
  */
-static int check_places(void) {
+static size_t check_places(void) {
   static const size_t counts[] = {0, 1, 2, MOST_VALUES};
-  int failure_count = 0;
+  size_t failure_count = 0;
   for (size_t c = 0; c < sizeof(counts) / sizeof(counts[0]); c++) {
     size_t places[ROOM_SIZE];
-    unit_test_mark_values(places, ROOM_SIZE, sizeof(size_t));
+    unit_test_mark_bytes(places, sizeof(places));
     num_fill_places(places, counts[c]);
     size_t wrong_count = 0;
     for (size_t i = 0; i < counts[c]; i++) {
       wrong_count += (size_t)(places[i] != i);
     }
-    size_t change_count = unit_test_count_changes(&places[counts[c]], ROOM_SIZE - counts[c], sizeof(size_t));
+    size_t change_count = unit_test_count_changed_bytes(&places[counts[c]], (ROOM_SIZE - counts[c]) * sizeof(size_t));
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "writes %zu places and nothing behind them", counts[c]); // The room is enough for each number.
-    failure_count += unit_test_report("num_fill_places()", wrong_count == 0 && change_count == 0, name);
+    failure_count += unit_test_report("num_fill_places()", name, wrong_count == 0 && change_count == 0);
   }
   return failure_count;
 }
 
+/**
+ * Fill and clear arrays of float. Look at the value in front of each one too, and at those
+ * behind it.
+ *
+ * @return size_t
+ *   How many checks failed.
+ */
+static size_t check_float_steps(void) {
+  static const size_t counts[] = {0, 1, 2, MOST_VALUES};
+  size_t failure_count = 0;
+  for (size_t c = 0; c < sizeof(counts) / sizeof(counts[0]); c++) {
+    size_t count = counts[c];
+    float room[ROOM_SIZE];
+    unit_test_mark_bytes(room, sizeof(room));
+    num_fillf(0.1F, &room[1], count);
+    size_t wrong_count = 0;
+    for (size_t i = 1; i <= count; i++) {
+      wrong_count += (size_t)(room[i] != 0.1F);
+    }
+    num_clearf(&room[1], count);
+    size_t left_count = 0;
+    for (size_t i = 1; i <= count; i++) {
+      left_count += (size_t)(room[i] != 0.0F);
+    }
+    size_t changes_before = unit_test_count_changed_bytes(room, sizeof(room[0]));
+    size_t changes_behind = unit_test_count_changed_bytes(&room[count + 1], (ROOM_SIZE - 1 - count) * sizeof(room[0]));
+    bool is_rest_kept = changes_before == 0 && changes_behind == 0;
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "%zu values, and nothing beside them", count); // The room is enough for each number.
+    failure_count += unit_test_report("num_fillf()", name, wrong_count == 0 && is_rest_kept);
+    failure_count += unit_test_report("num_clearf()", name, left_count == 0 && is_rest_kept);
+  }
+  num_fillf(0.1F, NULL, 0); // The sanitizers stop a function that uses NULL here.
+  num_clearf(NULL, 0);
+  return failure_count;
+}
+
+/**
+ * Fill and clear arrays of long double. Look at the value in front of each one too, and at those
+ * behind it.
+ *
+ * @return size_t
+ *   How many checks failed.
+ */
+static size_t check_long_double_steps(void) {
+  static const size_t counts[] = {0, 1, 2, MOST_VALUES};
+  size_t failure_count = 0;
+  for (size_t c = 0; c < sizeof(counts) / sizeof(counts[0]); c++) {
+    size_t count = counts[c];
+    long double room[ROOM_SIZE];
+    unit_test_mark_bytes(room, sizeof(room));
+    num_filll(0.1L, &room[1], count);
+    size_t wrong_count = 0;
+    for (size_t i = 1; i <= count; i++) {
+      wrong_count += (size_t)(room[i] != 0.1L);
+    }
+    num_clearl(&room[1], count);
+    size_t left_count = 0;
+    for (size_t i = 1; i <= count; i++) {
+      left_count += (size_t)(room[i] != 0.0L);
+    }
+    size_t changes_before = unit_test_count_changed_bytes(room, sizeof(room[0]));
+    size_t changes_behind = unit_test_count_changed_bytes(&room[count + 1], (ROOM_SIZE - 1 - count) * sizeof(room[0]));
+    bool is_rest_kept = changes_before == 0 && changes_behind == 0;
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "%zu values, and nothing beside them", count); // The room is enough for each number.
+    failure_count += unit_test_report("num_filll()", name, wrong_count == 0 && is_rest_kept);
+    failure_count += unit_test_report("num_clearl()", name, left_count == 0 && is_rest_kept);
+  }
+  num_filll(0.1L, NULL, 0); // The sanitizers stop a function that uses NULL here.
+  num_clearl(NULL, 0);
+  return failure_count;
+}
+
 /** {@inheritdoc} */
-int run_array_step_unit_tests(void) {
-  int failure_count = check_steps();
+size_t run_array_step_unit_tests(void) {
+  size_t failure_count = check_steps();
   failure_count += check_shifted_copies();
   failure_count += check_places();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  failure_count += check_float_steps();
+  failure_count += check_long_double_steps();
+  return failure_count;
 }

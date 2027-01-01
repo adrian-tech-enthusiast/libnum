@@ -21,12 +21,14 @@
 #ifndef ARRAY_QUESTION_UNIT_TESTS_H
 #define ARRAY_QUESTION_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Ask each question to arrays without a value, with one, and with more, and add them up.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_array_question_unit_tests(void);
+size_t run_array_question_unit_tests(void);
 
 #endif // ARRAY_QUESTION_UNIT_TESTS_H
