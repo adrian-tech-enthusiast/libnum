@@ -257,6 +257,34 @@ static inline double num_largest(const double *values, size_t count) {
 }
 
 /**
+ * Give the largest magnitude in an array: how far the number that is the furthest from 0 is away
+ * from it, whatever its sign is.
+ *
+ * A program divides by it before it squares the values, so that no square overflows.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return double
+ *   The largest magnitude, at least 0. It is 0 when there are no values, because then nothing is
+ *   away from 0; infinite when one value is; and NaN when one is NaN, whatever the others are.
+ */
+static inline double num_largest_magnitude(const double *values, size_t count) {
+  double largest = 0.0;
+  for (size_t i = 0; i < count; i++) {
+    double magnitude = fabs(values[i]);
+
+    // No value is above NaN, so NaN stays once it is there.
+    if (magnitude > largest || isnan(magnitude)) {
+      largest = magnitude;
+    }
+  }
+  return largest;
+}
+
+/**
  * Add up the values of an array of doubles, from the first one to the last one.
  *
  * @param const double *values
