@@ -47,6 +47,23 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libnum needs the usua
 #define NUM_TWO_PI 6.283185307179586
 
 /**
+ * Tell whether a double is finite: neither infinite nor NaN.
+ *
+ * Only a finite number less itself is 0. isfinite() gives the same answer on the processor itself.
+ * But Valgrind keeps only 64 bits of a number, and isfinite() takes an infinity of the widest type
+ * for a finite number there. So every type asks in the way that is right in both places.
+ *
+ * @param double value
+ *   The number.
+ *
+ * @return bool
+ *   true when it is; otherwise false.
+ */
+static inline bool num_is_finite(double value) {
+  return value - value == 0.0;
+}
+
+/**
  * Tell whether a number is finite and above 0: a learning rate, a divisor.
  *
  * The question value > 0.0 alone lets infinity through.
@@ -58,7 +75,7 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libnum needs the usua
  *   true when it is; otherwise false, also for NaN.
  */
 static inline bool num_is_finite_positive(double value) {
-  return isfinite(value) && value > 0.0;
+  return num_is_finite(value) && value > 0.0;
 }
 
 /**
@@ -73,7 +90,7 @@ static inline bool num_is_finite_positive(double value) {
  *   true when it is, also for -0.0; otherwise false, also for NaN.
  */
 static inline bool num_is_finite_non_negative(double value) {
-  return isfinite(value) && value >= 0.0;
+  return num_is_finite(value) && value >= 0.0;
 }
 
 /**

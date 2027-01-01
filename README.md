@@ -139,6 +139,7 @@ A question gives a `bool`, and the answer for NaN is no.
 
 | Function | What it does |
 |---|---|
+| `bool num_is_finite(double value)`, `num_is_finitef()`, `num_is_finitel()` | neither infinite nor NaN? Right under Valgrind too, where `isfinite()` is wrong for a `long double` |
 | `bool num_is_finite_positive(double value)` | finite, and above 0? |
 | `bool num_is_finite_non_negative(double value)` | finite, and 0 or above? |
 | `bool num_is_probability(double value)`, `num_is_probabilityf()`, `num_is_probabilityl()` | from 0 to 1? |
@@ -224,10 +225,12 @@ results, and the count is the last argument:
 ## How it is built
 
 Each header has one subject, and includes the ones that it needs: `num_array.h` needs `num_check.h`,
-and `num_rows.h` needs `num_array.h`. Most functions stand alone. Nine call another one:
+and `num_rows.h` needs `num_array.h`. Most functions stand alone. Twelve call another one:
 `num_are_probabilities()` asks `num_is_probability()` for each value, and so do its forms for
-`float` and `long double` with theirs. `num_are_finite_non_negative()` asks
-`num_is_finite_non_negative()`. `num_mean()` begins with `num_sum()`, and `num_has_same_sizes()`
+`float` and `long double` with theirs. `num_are_finite()` asks `num_is_finite()`, which
+`num_is_finite_positive()` and `num_is_finite_non_negative()` begin with, and
+`num_are_finite_non_negative()` asks the last one.
+`num_mean()` begins with `num_sum()`, and `num_has_same_sizes()`
 compares two answers of `num_count_size()`. `num_clear()` calls `num_fill()` with 0, and
 `num_dot_product()` calls `num_sum_products()` in the same way.
 `num_add_multiples()` calls `num_add_multiple()` for a single row, and for the rows that are left
