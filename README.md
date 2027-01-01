@@ -70,10 +70,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is eight headers: each function is `static inline`, so there is no library file. The
 newest version is on the [releases
 page](https://github.com/adrian-tech-enthusiast/libnum/releases). These commands install version
-2.1.0:
+2.2.0:
 
 ```bash
-VERSION=v2.1.0
+VERSION=v2.2.0
 for header in num num_array num_bits num_check num_float num_long_double num_rows num_size; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libnum/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done
@@ -187,6 +187,7 @@ different lengths have a count each:
 | `bool num_has_same_sizes(const size_t *first, const size_t *second, size_t count)` | have two short arrays the same sizes, in whatever order? |
 | `size_t num_count_sizes_in_both(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do two sets share? |
 | `bool num_has_largest(const double *values, size_t *place_out, size_t count)` | is there a largest value, passing over NaN? It writes its place |
+| `size_t num_find_largest(const double *values, size_t count)` | the same place as the answer; `SIZE_MAX` when there is none |
 | `double num_largest(const double *values, size_t count)`, `num_largestf()`, `num_largestl()` | the largest value itself; NaN when one of them is NaN, and without a value |
 | `double num_largest_magnitude(const double *values, size_t count)` | how far the number that is the furthest from 0 is away from it; 0 without a value, and NaN when one of them is NaN |
 | `double num_largest_distance(const double *first, const double *second, size_t count)` | how far apart two arrays are where they differ most, the [Chebyshev distance](https://en.wikipedia.org/wiki/Chebyshev_distance); 0 without a value, and NaN when one distance is NaN |
