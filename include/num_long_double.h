@@ -33,6 +33,23 @@
 #include "num_check.h"
 
 /**
+ * Tell whether a long double is finite: neither infinite nor NaN.
+ *
+ * Only a finite number less itself is 0. isfinite() gives the same answer on the processor itself.
+ * But Valgrind keeps only 64 bits of a number, and isfinite() takes an infinity of the widest type
+ * for a finite number there. So every type asks in the way that is right in both places.
+ *
+ * @param long double value
+ *   The number.
+ *
+ * @return bool
+ *   true when it is; otherwise false.
+ */
+static inline bool num_is_finitel(long double value) {
+  return value - value == 0.0L;
+}
+
+/**
  * Tell whether a long double is a probability: from 0 to 1, and both of them are.
  *
  * @param long double value

@@ -55,7 +55,7 @@
  */
 static inline bool num_are_finite(const double *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    if (!isfinite(values[i])) {
+    if (!num_is_finite(values[i])) {
       return false;
     }
   }
