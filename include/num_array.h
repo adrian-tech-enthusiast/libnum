@@ -194,8 +194,9 @@ static inline bool num_are_shifted(const double *first, const double *second, si
  *
  * @return size_t
  *   The place of the largest value, counted from 0; the first one of several equal values.
- *   SIZE_MAX when there is none, because the array is empty or has only NaN. So a program that uses
- *   the place without a look at it stops at once.
+ *   SIZE_MAX when there is none, because the array is empty or has only NaN. Look at it before you
+ *   use the place: on most computers values[SIZE_MAX] is the memory in front of the array, and the
+ *   program goes on with a wrong number.
  */
 static inline size_t num_find_largest(const double *values, size_t count) {
   size_t largest = 0;
@@ -222,8 +223,7 @@ static inline size_t num_find_largest(const double *values, size_t count) {
  *   The values.
  * @param size_t *place_out
  *   Receives the place of the largest value, counted from 0; the first one of several equal values.
- *   It is SIZE_MAX when there is none, so a program that goes on without a look at the answer stops
- *   at once.
+ *   It is SIZE_MAX when there is none, which is no place of an array.
  * @param size_t count
  *   How many values there are.
  *
