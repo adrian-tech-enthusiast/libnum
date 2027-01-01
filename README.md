@@ -148,6 +148,7 @@ A question gives a `bool`, and the answer for NaN is no.
 | `double num_weigh(double value, double weight)`, `num_weighf()`, `num_weighl()` | the product; 0 for a weight of 0, also when the number is infinite or NaN |
 | `double num_relative_difference(double value, double expected)` | the difference as a share of the expected number |
 | `double num_interpolate(double place, const struct num_point *first, const struct num_point *second)` | the value at a place of the straight line through two points |
+| `NUM_TWO_PI` | no function, but a number: a full turn as an angle, 2 times pi |
 
 **Whole numbers:**
 

@@ -621,6 +621,18 @@ static int check_digits_of_weights(void) {
   return failure_count + unit_test_report("num_weighl()", productl == 0.5L + (LDBL_EPSILON / 2.0L), "the last digit of a long double stays");
 }
 
+/**
+ * Compare the full turn with its bits, and with the angle that the cosine gives for a half turn.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_full_turn(void) {
+  double half_turn = acos(-1.0);
+  int failure_count = unit_test_report("NUM_TWO_PI", NUM_TWO_PI == 0x1.921fb54442d18p+2, "has the bits of the nearest double");
+  return failure_count + unit_test_report("NUM_TWO_PI", NUM_TWO_PI == 2.0 * half_turn, "is twice the angle whose cosine is -1");
+}
+
 /** {@inheritdoc} */
 int run_number_unit_tests(void) {
   int failure_count = check_numbers();
@@ -631,5 +643,6 @@ int run_number_unit_tests(void) {
   failure_count += check_lines();
   failure_count += check_weights();
   failure_count += check_digits_of_weights();
+  failure_count += check_full_turn();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
