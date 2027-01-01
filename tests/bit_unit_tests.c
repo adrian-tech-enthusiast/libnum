@@ -106,10 +106,41 @@ static int check_mixed_words(void) {
   return failure_count + unit_test_report("num_mix64()", mixed_zero == 0, "0 stays 0");
 }
 
+/**
+ * Take the numbers of the generator one after the other, and each of them alone.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_generator(void) {
+  uint64_t seed = 1234567;
+  uint64_t state = seed;
+  size_t wrong_count = 0;
+  size_t wrong_place_count = 0;
+  for (size_t i = 0; i < sizeof(known_numbers) / sizeof(known_numbers[0]); i++) {
+    uint64_t number = num_next_splitmix64(&state);
+    wrong_count += (number != known_numbers[i]) ? 1 : 0;
+    uint64_t place = seed + (uint64_t)i * NUM_SPLITMIX64_STEP;
+    uint64_t number_alone = num_next_splitmix64(&place);
+    wrong_place_count += (number_alone != known_numbers[i] || place != state) ? 1 : 0;
+  }
+  int failure_count = unit_test_report("num_next_splitmix64()", wrong_count == 0, "the known numbers, one after the other");
+  failure_count += unit_test_report("num_next_splitmix64()", wrong_place_count == 0, "each known number alone, with the step");
+
+  // The state of 0 is one like every other, and a sum above the largest number begins at 0 again.
+  uint64_t zero_state = 0;
+  uint64_t zero_number = num_next_splitmix64(&zero_state);
+  failure_count += unit_test_report("num_next_splitmix64()", zero_number == UINT64_C(0xE220A8397B1DCDAF), "the first number for the seed 0");
+  uint64_t last_state = 0 - NUM_SPLITMIX64_STEP;
+  uint64_t last_number = num_next_splitmix64(&last_state);
+  return failure_count + unit_test_report("num_next_splitmix64()", last_state == 0 && last_number == 0, "the state begins at 0 again");
+}
+
 /** {@inheritdoc} */
 int run_bit_unit_tests(void) {
   int failure_count = check_left_turns();
   failure_count += check_right_turns();
   failure_count += check_mixed_words();
+  failure_count += check_generator();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

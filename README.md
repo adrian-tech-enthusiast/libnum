@@ -32,20 +32,20 @@ NaN everywhere.
 
 **What doesn't:** anything that keeps something between two calls, memory, random numbers, text,
 statistics beyond a mean, or the methods of one field, such as a statistical test. The mixing of a
-word is here although random numbers aren't: a generator keeps a state between two calls, and
-`num_mix64()` keeps nothing. Hash tables and seeds need it too.
+word is here although random numbers aren't, and so is the short generator SplitMix64: hash tables
+and the seeds of other generators need them, and its state belongs to the caller.
 
 ## Standards and papers
 
 | Source | What the library takes from it | Where |
 |---|---|---|
 | David Stafford, [Better Bit Mixing](https://zimbry.blogspot.com/2011/09/better-bit-mixing-improving-on.html) (2011) | the shifts and the factors that mix a word: his Mix13 | `num_mix64()` |
-| Sebastiano Vigna, [SplitMix64](https://prng.di.unimi.it/splitmix.c), his code (2015) | the same function in C, as the last step of a generator | `num_mix64()` |
+| Sebastiano Vigna, [SplitMix64](https://prng.di.unimi.it/splitmix.c), his code (2015) | the same function in C, as the last step of a generator, and the generator | `num_mix64()`, `num_next_splitmix64()` |
 | Guy L. Steele Jr., Doug Lea and Christine H. Flood, [Fast Splittable Pseudorandom Number Generators](https://doi.org/10.1145/2714064.2660195) (OOPSLA, 2014), figure 16 | the same function, which is `mix64variant13()` there and names Stafford | `num_mix64()` |
 
-What is different: `num_mix64()` only mixes. SplitMix64 also adds a constant to its state before
-each number, and a program does that itself. The generator of the paper makes its numbers with
-another function, `mix64()`, so they are other numbers.
+What is different: `num_mix64()` only mixes, and `num_next_splitmix64()` adds the constant to the
+state before, as Vigna's code does. The generator of the paper makes its numbers with another
+function, `mix64()`, so they are other numbers.
 
 ## Requirements
 
@@ -166,6 +166,7 @@ A question gives a `bool`, and the answer for NaN is no.
 |---|---|
 | `uint64_t num_rotate_left64(uint64_t word, size_t bit_count)`, `uint32_t num_rotate_right32(uint32_t word, size_t bit_count)` | turn a word: what leaves it at one end comes in at the other one |
 | `uint64_t num_mix64(uint64_t word)` | mixes the bits, so that words that are close to each other give words that aren't |
+| `uint64_t num_next_splitmix64(uint64_t *state)` | the next number of the generator SplitMix64. `NUM_SPLITMIX64_STEP` is what it adds to the state |
 
 **Questions about an array.** A single number comes first and the count last. Two arrays with
 different lengths have a count each:
