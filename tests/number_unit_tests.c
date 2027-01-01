@@ -131,6 +131,74 @@ static size_t check_numbers(void) {
 }
 
 /**
+ * A number, and whether it is a whole one.
+ */
+struct whole_case {
+
+  /**
+   * What the number is.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The number.
+   *
+   * @var double value.
+   */
+  double value;
+
+  /**
+   * Whether it is a whole number.
+   *
+   * @var bool is_whole.
+   */
+  bool is_whole;
+};
+
+/**
+ * Check which numbers have decimals, on both sides of 2^52, where the room for them ends.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+static size_t check_whole_numbers(void) {
+  const struct whole_case cases[] = {
+    {"0", 0.0, true},
+    {"-0", -0.0, true},
+    {"1", 1.0, true},
+    {"-3", -3.0, true},
+    {"0.5", 0.5, false},
+    {"-2.75", -2.75, false},
+    {"the number right above 0", DBL_TRUE_MIN, false},
+    {"the number right below 0", -DBL_TRUE_MIN, false},
+    {"the number right below 1", 1.0 - (DBL_EPSILON / 2.0), false},
+    {"the number right above 1", 1.0 + DBL_EPSILON, false},
+    {"the number right below 2^31, which has decimals", 2147483648.0 - 0x1p-22, false},
+    {"2^31", 2147483648.0, true},
+    {"the last number with decimals, 2^52 - 0.5", 0x1p52 - 0.5, false},
+    {"the whole number before 2^52", 0x1p52 - 1.0, true},
+    {"2^52", 0x1p52, true},
+    {"2^52 + 1", 0x1p52 + 1.0, true},
+    {"the first number with decimals, -2^52 + 0.5", -0x1p52 + 0.5, false},
+    {"-2^52", -0x1p52, true},
+    {"2^63, which fits no integer of 64 bits", 0x1p63, true},
+    {"the largest finite number", DBL_MAX, true},
+    {"the smallest finite number", -DBL_MAX, true},
+    {"+infinity", INFINITY, false},
+    {"-infinity", -INFINITY, false},
+    {"NaN", NAN, false},
+  };
+  size_t failure_count = 0;
+  for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+    bool is_whole = num_is_whole(cases[i].value);
+    failure_count += unit_test_report("num_is_whole()", cases[i].name, is_whole == cases[i].is_whole);
+  }
+  return failure_count;
+}
+
+/**
  * A float, and the answer to each question.
  */
 struct float_case {
@@ -670,6 +738,7 @@ static size_t check_full_turn(void) {
 /** {@inheritdoc} */
 size_t run_number_unit_tests(void) {
   size_t failure_count = check_numbers();
+  failure_count += check_whole_numbers();
   failure_count += check_floats();
   failure_count += check_long_doubles();
   failure_count += check_ranges();
