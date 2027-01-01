@@ -142,6 +142,7 @@ A question gives a `bool`, and the answer for NaN is no.
 | `bool num_is_finite(double value)`, `num_is_finitef()`, `num_is_finitel()` | neither infinite nor NaN? Right under Valgrind too, where `isfinite()` is wrong for a `long double` |
 | `bool num_is_finite_positive(double value)` | finite, and above 0? |
 | `bool num_is_finite_non_negative(double value)` | finite, and 0 or above? |
+| `bool num_is_whole(double value)` | finite, and without decimals? |
 | `bool num_is_probability(double value)`, `num_is_probabilityf()`, `num_is_probabilityl()` | from 0 to 1? |
 | `bool num_is_probability_below_one(double value)` | from 0 up to 1, without 1? |
 | `bool num_is_between(double value, double smallest, double largest)` | between two others, or one of them? |

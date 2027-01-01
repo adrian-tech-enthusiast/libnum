@@ -29,6 +29,7 @@
 #include <float.h>
 #include <math.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 /**
  * What libnum assumes about the machine and the compiler. One that has it otherwise stops
@@ -91,6 +92,35 @@ static inline bool num_is_finite_positive(double value) {
  */
 static inline bool num_is_finite_non_negative(double value) {
   return num_is_finite(value) && value >= 0.0;
+}
+
+/**
+ * The end of the decimals: 2^52. A double of this size or above has no room for them, so each
+ * finite one is a whole number.
+ */
+#define NUM_INTERNAL_DECIMALS_END 4503599627370496.0
+
+/**
+ * Tell whether a number is a whole one: a count that was read from a file as a double.
+ *
+ * It needs no function of the math library. Below 2^52, the cast to an integer cuts the decimals
+ * off, so a number that had some is another one afterwards. C defines this cast for each of these
+ * numbers, because all of them fit.
+ *
+ * Whether the number fits a type of the program is another question: 1e300 is a whole number.
+ *
+ * @param double value
+ *   The number.
+ *
+ * @return bool
+ *   true for a finite number without decimals, also for 0, -0.0 and a negative one; otherwise
+ *   false, also for NaN and for both infinities.
+ */
+static inline bool num_is_whole(double value) {
+  if (value > -NUM_INTERNAL_DECIMALS_END && value < NUM_INTERNAL_DECIMALS_END) {
+    return (double)(int64_t)value == value;
+  }
+  return num_is_finite(value);
 }
 
 /**
