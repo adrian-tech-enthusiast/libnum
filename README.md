@@ -70,10 +70,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is eight headers: each function is `static inline`, so there is no library file. The
 newest version is on the [releases
 page](https://github.com/adrian-tech-enthusiast/libnum/releases). These commands install version
-1.11.0:
+2.0.0:
 
 ```bash
-VERSION=v1.11.0
+VERSION=v2.0.0
 for header in num num_array num_bits num_check num_float num_long_double num_rows num_size; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libnum/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done
