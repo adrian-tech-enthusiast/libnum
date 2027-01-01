@@ -183,7 +183,7 @@ different lengths have a count each:
 | `size_t num_count_size(size_t size, const size_t *sizes, size_t count)` | how many times is this size there? |
 | `size_t num_count_true(const bool *answers, size_t count)` | how many answers of a list are yes? |
 | `bool num_has_same_sizes(const size_t *first, const size_t *second, size_t count)` | have two short arrays the same sizes, in whatever order? |
-| `size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do two sets share? |
+| `size_t num_count_sizes_in_both(const size_t *first, size_t first_count, const size_t *second, size_t second_count)` | how many sizes do two sets share? |
 | `bool num_has_largest(const double *values, size_t *place_out, size_t count)` | is there a largest value, passing over NaN? It writes its place |
 | `double num_largest(const double *values, size_t count)`, `num_largestf()`, `num_largestl()` | the largest value itself; NaN when one of them is NaN, and without a value |
 | `double num_largest_magnitude(const double *values, size_t count)` | how far the number that is the furthest from 0 is away from it; 0 without a value, and NaN when one of them is NaN |
