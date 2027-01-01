@@ -182,6 +182,7 @@ static const struct array_case array_cases[] = {
   {"nothing but -infinity", {-INFINITY, -INFINITY, -INFINITY, 9.0}, 3, false, false, false, false, false, 0, INFINITY},
   {"NaN first", {NAN, 0.25, 0.5, 9.0}, 3, false, false, false, false, true, 2, NAN},
   {"NaN in the middle", {0.5, NAN, 0.25, 9.0}, 3, false, false, false, false, true, 0, NAN},
+  {"NaN in the middle, and the largest one behind it", {0.25, NAN, 0.5, 9.0}, 3, false, false, false, false, true, 2, NAN},
   {"NaN last", {0.25, 0.5, NAN, 9.0}, 3, false, false, false, false, true, 1, NAN},
   {"nothing but NaN", {NAN, NAN, NAN, 9.0}, 3, false, false, false, false, true, NO_PLACE, NAN},
 };
@@ -203,12 +204,14 @@ static size_t check_arrays(void) {
     bool has_nan = num_has_nan(test->values, test->count);
     size_t largest = OLD_PLACE;
     bool has_largest = num_has_largest(test->values, &largest, test->count);
+    size_t found = num_find_largest(test->values, test->count);
     failure_count += unit_test_report("num_are_finite()", test->name, are_finite == test->are_finite);
     failure_count += unit_test_report("num_are_finite_non_negative()", test->name, are_non_negative == test->are_non_negative);
     failure_count += unit_test_report("num_are_within()", test->name, are_within == test->are_within);
     failure_count += unit_test_report("num_are_probabilities()", test->name, are_probabilities == test->are_probabilities);
     failure_count += unit_test_report("num_has_nan()", test->name, has_nan == test->has_nan);
     failure_count += unit_test_report("num_has_largest()", test->name, has_largest == (test->largest != NO_PLACE) && largest == test->largest);
+    failure_count += unit_test_report("num_find_largest()", test->name, found == test->largest);
     double magnitude = num_largest_magnitude(test->values, test->count);
     bool is_right_magnitude = isnan(test->magnitude) ? (bool)isnan(magnitude) : (magnitude == test->magnitude);
     bool has_minus = signbit(magnitude);
@@ -871,6 +874,8 @@ static size_t check_missing_answers(void) {
   failure_count += unit_test_report("NULL for no values", "all of them are probabilities", are_probabilities);
   failure_count += unit_test_report("NULL for no values", "no array begins inside the other one", !are_shifted);
   failure_count += unit_test_report("NULL for no values", "nothing is there", !has_something && largest == NO_PLACE);
+  size_t found = num_find_largest(NULL, 0);
+  failure_count += unit_test_report("NULL for no values", "no place is the largest", found == NO_PLACE);
   size_t place = OLD_PLACE;
   bool has_distance = num_has_largest_distance(NULL, NULL, &place, 0);
   return failure_count + unit_test_report("NULL for no values", "no distance is there", !has_distance && place == NO_PLACE);

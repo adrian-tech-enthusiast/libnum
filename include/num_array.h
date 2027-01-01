@@ -151,33 +151,6 @@ static inline bool num_has_nan(const double *values, size_t count) {
 }
 
 /**
- * Find the largest value of an array; a step of num_has_largest().
- *
- * @param const double *values
- *   The values.
- * @param size_t count
- *   How many there are.
- *
- * @return size_t
- *   The place of the largest value, counted from 0; the first one of several equal values;
- *   the count when there is none, because the array is empty or has only NaN.
- */
-static inline size_t num_internal_find_largest(const double *values, size_t count) {
-  size_t largest = 0;
-  while (largest < count && isnan(values[largest])) {
-    largest++;
-  }
-
-  // A NaN behind this place is never larger than another number.
-  for (size_t i = largest + 1; i < count; i++) {
-    if (values[i] > values[largest]) {
-      largest = i;
-    }
-  }
-  return largest;
-}
-
-/**
  * Tell whether one of two arrays of doubles begins inside the other one, but not at the same place.
  *
  * A function that writes its results into an array of the caller can refuse such a pair: a result
@@ -207,10 +180,43 @@ static inline bool num_are_shifted(const double *first, const double *second, si
 }
 
 /**
+ * Find the largest value of an array of doubles, and give its place.
+ *
+ * It is for a program that has looked at its values before, or that has its own answer to an array
+ * without a largest value. num_has_largest() asks that question too.
+ *
+ * A NaN is never the largest one, whatever place it has. Infinity can be.
+ *
+ * @param const double *values
+ *   The values.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return size_t
+ *   The place of the largest value, counted from 0; the first one of several equal values.
+ *   SIZE_MAX when there is none, because the array is empty or has only NaN. So a program that uses
+ *   the place without a look at it stops at once.
+ */
+static inline size_t num_find_largest(const double *values, size_t count) {
+  size_t largest = 0;
+  while (largest < count && isnan(values[largest])) {
+    largest++;
+  }
+
+  // A NaN behind this place is never larger than another number.
+  for (size_t i = largest + 1; i < count; i++) {
+    if (values[i] > values[largest]) {
+      largest = i;
+    }
+  }
+  return (largest < count) ? largest : SIZE_MAX;
+}
+
+/**
  * Tell whether an array has a largest value, and where it is.
  *
- * A NaN is never the largest one, whatever place it has. Infinity can be. num_largest() gives the
- * value instead of its place, and NaN when there is one.
+ * A NaN is never the largest one, whatever place it has. Infinity can be. num_find_largest() gives
+ * the place as its answer, and num_largest() the value, which is NaN when there is one.
  *
  * @param const double *values
  *   The values.
@@ -225,10 +231,8 @@ static inline bool num_are_shifted(const double *first, const double *second, si
  *   true when there is one; false for an array that is empty or has only NaN.
  */
 static inline bool num_has_largest(const double *values, size_t *place_out, size_t count) {
-  size_t largest = num_internal_find_largest(values, count);
-  bool has_one = (largest < count);
-  *place_out = has_one ? largest : SIZE_MAX;
-  return has_one;
+  *place_out = num_find_largest(values, count);
+  return *place_out != SIZE_MAX;
 }
 
 /**

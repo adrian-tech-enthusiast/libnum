@@ -17,7 +17,11 @@ places:
 | `num_fits_int(size)` | `size <= INT_MAX`, with `limits.h`. A count that stays a `size_t` needs no such question |
 | `num_are_within(values, limit, count)` | `num_are_within(limit, values, count)` |
 | `num_interpolate(&first, &second, place)` | `num_interpolate(place, &first, &second)` |
-| `place = num_find_largest(values, count)`, and `place == count` when there is none | `num_has_largest(values, &place, count)`, which is `false` when there is none. The place is `SIZE_MAX` then |
+
+**Look at each `num_find_largest()` yourself.** In version 1 it gave the count for an array without a
+largest value, and now it gives `SIZE_MAX`. So `place == count` is never true any more. Write
+`place == SIZE_MAX`, or ask `num_has_largest(values, &place, count)`. Versions 2.0.0 and 2.1.0 don't
+have the function, so only there does the compiler find the place.
 
 Here most programs need no change:
 
