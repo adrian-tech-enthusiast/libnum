@@ -379,24 +379,24 @@ static int check_held_sizes(void) {
  * @return int
  *   The number of failed checks.
  */
-static int check_common_sizes(void) {
+static int check_sizes_in_both(void) {
   const size_t first[] = {7, 0, SIZE_MAX, 12, 5};
   const size_t second[] = {5, 1, 7, SIZE_MAX, 9, 12, 0};
-  size_t of_all = num_count_common_sizes(first, 5, second, 7);
-  size_t of_some = num_count_common_sizes(first, 4, second, 5);
-  size_t the_other_way = num_count_common_sizes(second, 5, first, 4);
-  size_t of_the_last = num_count_common_sizes(&first[4], 1, second, 1);
-  size_t of_none = num_count_common_sizes(first, 1, second, 2);
-  int failure_count = unit_test_report("num_count_common_sizes()", of_all == 5, "each size of the shorter array, in another order");
-  failure_count += unit_test_report("num_count_common_sizes()", of_some == 2, "sizes behind the two counts aren't looked at");
-  failure_count += unit_test_report("num_count_common_sizes()", the_other_way == 2, "the same with the arrays exchanged");
-  failure_count += unit_test_report("num_count_common_sizes()", of_the_last == 1, "one size each, and it is the same");
-  failure_count += unit_test_report("num_count_common_sizes()", of_none == 0, "arrays that share nothing");
+  size_t of_all = num_count_sizes_in_both(first, 5, second, 7);
+  size_t of_some = num_count_sizes_in_both(first, 4, second, 5);
+  size_t the_other_way = num_count_sizes_in_both(second, 5, first, 4);
+  size_t of_the_last = num_count_sizes_in_both(&first[4], 1, second, 1);
+  size_t of_none = num_count_sizes_in_both(first, 1, second, 2);
+  int failure_count = unit_test_report("num_count_sizes_in_both()", of_all == 5, "each size of the shorter array, in another order");
+  failure_count += unit_test_report("num_count_sizes_in_both()", of_some == 2, "sizes behind the two counts aren't looked at");
+  failure_count += unit_test_report("num_count_sizes_in_both()", the_other_way == 2, "the same with the arrays exchanged");
+  failure_count += unit_test_report("num_count_sizes_in_both()", of_the_last == 1, "one size each, and it is the same");
+  failure_count += unit_test_report("num_count_sizes_in_both()", of_none == 0, "arrays that share nothing");
   const size_t repeated[] = {7, 3, 7};
-  size_t of_repeated = num_count_common_sizes(first, 5, repeated, 3);
-  failure_count += unit_test_report("num_count_common_sizes()", of_repeated == 2, "a size that one array holds twice counts twice");
-  size_t of_empty = num_count_common_sizes(NULL, 0, second, 7) + num_count_common_sizes(first, 5, NULL, 0);
-  return failure_count + unit_test_report("num_count_common_sizes()", of_empty == 0, "NULL for no sizes");
+  size_t of_repeated = num_count_sizes_in_both(first, 5, repeated, 3);
+  failure_count += unit_test_report("num_count_sizes_in_both()", of_repeated == 2, "a size that one array holds twice counts twice");
+  size_t of_empty = num_count_sizes_in_both(NULL, 0, second, 7) + num_count_sizes_in_both(first, 5, NULL, 0);
+  return failure_count + unit_test_report("num_count_sizes_in_both()", of_empty == 0, "NULL for no sizes");
 }
 
 /**
@@ -885,7 +885,7 @@ int run_array_question_unit_tests(void) {
   failure_count += check_counted_sizes();
   failure_count += check_counted_answers();
   failure_count += check_same_sizes();
-  failure_count += check_common_sizes();
+  failure_count += check_sizes_in_both();
   failure_count += check_sums();
   failure_count += check_fine_digits();
   failure_count += check_sums_of_products();

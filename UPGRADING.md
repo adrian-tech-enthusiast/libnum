@@ -12,6 +12,7 @@ places:
 | `num_holds_nan(values, count)` | `num_has_nan(values, count)` |
 | `num_holds_size(size, sizes, count)` | `num_has_size(size, sizes, count)` |
 | `num_have_same_sizes(first, second, count)` | `num_has_same_sizes(first, second, count)` |
+| `num_count_common_sizes(first, first_count, second, second_count)` | `num_count_sizes_in_both(first, first_count, second, second_count)` |
 | `num_count_nonzero(values, count)`, with `const int *values` | `num_count_true(answers, count)`, with `const bool *answers` |
 | `num_fits_int(size)` | `size <= INT_MAX`, with `limits.h`. A count that stays a `size_t` needs no such question |
 | `num_are_within(values, limit, count)` | `num_are_within(limit, values, count)` |

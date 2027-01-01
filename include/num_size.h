@@ -235,7 +235,7 @@ static inline bool num_has_same_sizes(const size_t *first, const size_t *second,
 }
 
 /**
- * Count the sizes that two sets share. A set is an array that holds no size twice.
+ * Count the sizes that stand in both of two sets. A set is an array that holds no size twice.
  *
  * It counts each pair of equal sizes, one from each array. So with 7 once in the first array and
  * twice in the second one, which is no set then, the 7 counts twice.
@@ -252,7 +252,7 @@ static inline bool num_has_same_sizes(const size_t *first, const size_t *second,
  * @return size_t
  *   How many they share; 0 when one of them has none.
  */
-static inline size_t num_count_common_sizes(const size_t *first, size_t first_count, const size_t *second, size_t second_count) {
+static inline size_t num_count_sizes_in_both(const size_t *first, size_t first_count, const size_t *second, size_t second_count) {
   size_t common_count = 0;
   for (size_t i = 0; i < first_count; i++) {
     for (size_t j = 0; j < second_count; j++) {
