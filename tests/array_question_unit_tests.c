@@ -730,6 +730,130 @@ static int check_shifted_arrays(void) {
 }
 
 /**
+ * Two arrays, with their largest distance and its place.
+ */
+struct distance_case {
+
+  /**
+   * What is special about them.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The first array. Its last value, behind the three that count, would change the answer.
+   *
+   * @var double first[MOST_VALUES].
+   */
+  double first[MOST_VALUES];
+
+  /**
+   * The second array.
+   *
+   * @var double second[MOST_VALUES].
+   */
+  double second[MOST_VALUES];
+
+  /**
+   * The largest distance.
+   *
+   * @var double distance.
+   */
+  double distance;
+
+  /**
+   * Its place, or NO_PLACE.
+   *
+   * @var size_t place.
+   */
+  size_t place;
+};
+
+/**
+ * The pairs of arrays.
+ */
+static const struct distance_case distance_cases[] = {
+  {"the largest distance first", {5.0, 1.0, 2.0, 99.0}, {1.0, 1.0, 1.0, 0.0}, 4.0, 0},
+  {"the largest distance in the middle, below 0", {1.0, -3.0, 2.0, 99.0}, {1.0, 4.0, 0.0, 0.0}, 7.0, 1},
+  {"the largest distance last", {1.0, 2.0, 9.0, NAN}, {1.0, 1.0, 4.0, 0.0}, 5.0, 2},
+  {"two equal distances with other signs", {0.0, 3.0, 0.0, 99.0}, {0.0, 0.0, 3.0, 0.0}, 3.0, 1},
+  {"two arrays that are the same", {1.0, -2.0, 3.0, 99.0}, {1.0, -2.0, 3.0, 0.0}, 0.0, 0},
+  {"zeros with other signs", {0.0, -0.0, 0.0, 99.0}, {-0.0, 0.0, 0.0, 0.0}, 0.0, 0},
+  {"NaN first", {NAN, 2.0, 0.0, 99.0}, {0.0, 0.0, 0.0, 0.0}, NAN, 1},
+  {"NaN in the middle of the second array", {1.0, 2.0, 3.0, 99.0}, {0.0, NAN, 0.0, 0.0}, NAN, 2},
+  {"NaN last", {3.0, 1.0, NAN, 99.0}, {0.0, 0.0, 0.0, 0.0}, NAN, 0},
+  {"nothing but NaN", {NAN, 1.0, NAN, 99.0}, {0.0, NAN, NAN, 0.0}, NAN, NO_PLACE},
+  {"+infinity", {1.0, INFINITY, 2.0, NAN}, {0.0, 0.0, 0.0, 0.0}, INFINITY, 1},
+  {"-infinity", {1.0, 0.0, -INFINITY, NAN}, {0.0, 0.0, 0.0, 0.0}, INFINITY, 2},
+  {"both infinities at one place", {INFINITY, 0.0, 0.0, NAN}, {-INFINITY, 9.0, 0.0, 0.0}, INFINITY, 0},
+  {"the same infinity twice", {INFINITY, 1.0, 5.0, 99.0}, {INFINITY, 0.0, 1.0, 0.0}, NAN, 2},
+  {"a distance that doesn't fit in a double", {0.0, DBL_MAX, 1.0, NAN}, {0.0, -DBL_MAX, 0.0, 0.0}, INFINITY, 1},
+};
+
+/**
+ * Compare a distance with the one that is expected, where NaN is the same as NaN.
+ *
+ * @param double distance
+ *   The distance.
+ * @param double expected
+ *   The one that is expected.
+ *
+ * @return bool
+ *   true when they are the same, and the distance has no minus sign.
+ */
+static bool is_right_distance(double distance, double expected) {
+  if (isnan(expected)) {
+    return isnan(distance);
+  }
+  return distance == expected && !signbit(distance);
+}
+
+/**
+ * Give the largest distance of two arrays and its place, also with the two arrays exchanged.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_distances(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(distance_cases) / sizeof(distance_cases[0]); i++) {
+    const struct distance_case *test = &distance_cases[i];
+    double distance = num_largest_distance(test->first, test->second, MOST_VALUES - 1);
+    double exchanged = num_largest_distance(test->second, test->first, MOST_VALUES - 1);
+    bool is_right = (is_right_distance(distance, test->distance) && is_right_distance(exchanged, test->distance));
+    failure_count += unit_test_report("num_largest_distance()", is_right, test->name);
+    size_t place = OLD_PLACE;
+    bool has_one = num_has_largest_distance(test->first, test->second, &place, MOST_VALUES - 1);
+    failure_count += unit_test_report("num_has_largest_distance()", has_one == (test->place != NO_PLACE) && place == test->place, test->name);
+  }
+  return failure_count;
+}
+
+/**
+ * Compare each array of the other questions with zeros, where the distance is the largest
+ * magnitude, and with itself, where it is 0.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_distances_from_zero(void) {
+  static const double zeros[MOST_VALUES] = {0.0};
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(array_cases) / sizeof(array_cases[0]); i++) {
+    const struct array_case *test = &array_cases[i];
+    double from_zero = num_largest_distance(test->values, zeros, test->count);
+    bool is_right = is_right_distance(from_zero, test->magnitude);
+    failure_count += unit_test_report("num_largest_distance() from zeros", is_right, test->name);
+    double from_itself = num_largest_distance(test->values, test->values, test->count);
+    double expected = test->are_finite ? 0.0 : (double)NAN;
+    is_right = is_right_distance(from_itself, expected);
+    failure_count += unit_test_report("num_largest_distance() from itself", is_right, test->name);
+  }
+  return failure_count;
+}
+
+/**
  * Ask the questions about no values, where the array is NULL.
  *
  * @return int
@@ -744,7 +868,10 @@ static int check_missing_answers(void) {
   int failure_count = unit_test_report("NULL for no values", are_right, "all of them are right");
   failure_count += unit_test_report("NULL for no values", are_probabilities, "all of them are probabilities");
   failure_count += unit_test_report("NULL for no values", !are_shifted, "no array begins inside the other one");
-  return failure_count + unit_test_report("NULL for no values", !has_something && largest == NO_PLACE, "nothing is there");
+  failure_count += unit_test_report("NULL for no values", !has_something && largest == NO_PLACE, "nothing is there");
+  size_t place = OLD_PLACE;
+  bool has_distance = num_has_largest_distance(NULL, NULL, &place, 0);
+  return failure_count + unit_test_report("NULL for no values", !has_distance && place == NO_PLACE, "no distance is there");
 }
 
 /**
@@ -765,6 +892,9 @@ static int check_missing_numbers(void) {
   bool has_no_mean = isnan(mean);
   int failure_count = unit_test_report("NULL for no values", are_sums_zero && dot_product == 0.0, "the sum is 0");
   failure_count += unit_test_report("NULL for no values", are_starts_left, "the start of a sum stays");
+  double distance = num_largest_distance(NULL, NULL, 0);
+  bool is_zero = is_right_distance(distance, 0.0);
+  failure_count += unit_test_report("NULL for no values", is_zero, "the distance is 0");
   failure_count += unit_test_report("NULL for no values", are_largest_missing, "there is no largest value");
   return failure_count + unit_test_report("NULL for no values", has_no_mean, "there is no mean");
 }
@@ -894,6 +1024,8 @@ int run_array_question_unit_tests(void) {
   failure_count += check_largest_values();
   failure_count += check_largest_digits();
   failure_count += check_shifted_arrays();
+  failure_count += check_distances();
+  failure_count += check_distances_from_zero();
   failure_count += check_missing_answers();
   failure_count += check_missing_numbers();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;

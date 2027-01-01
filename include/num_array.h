@@ -285,6 +285,72 @@ static inline double num_largest_magnitude(const double *values, size_t count) {
 }
 
 /**
+ * Give the largest distance between two arrays: how far apart two values at the same place are, at
+ * the place where they are the furthest apart.
+ *
+ * It is also called the Chebyshev distance, or the maximum metric. num_has_largest_distance() gives
+ * the place instead, and passes over NaN.
+ *
+ * @param const double *first
+ *   One array.
+ * @param const double *second
+ *   The other one.
+ * @param size_t count
+ *   How many values each has.
+ *
+ * @return double
+ *   The largest distance, at least 0. It is 0 when there are no values; infinite when one distance
+ *   is, or doesn't fit in a double; and NaN when one is NaN, whatever the others are. Two
+ *   infinities with the same sign have no distance, so it is NaN for them too.
+ *
+ * @see https://en.wikipedia.org/wiki/Chebyshev_distance
+ */
+static inline double num_largest_distance(const double *first, const double *second, size_t count) {
+  double largest = 0.0;
+  for (size_t i = 0; i < count; i++) {
+    double distance = fabs(first[i] - second[i]);
+
+    // No distance is above NaN, so NaN stays once it is there.
+    if (distance > largest || isnan(distance)) {
+      largest = distance;
+    }
+  }
+  return largest;
+}
+
+/**
+ * Tell whether two arrays have a largest distance, and at which place.
+ *
+ * A distance that is NaN is never the largest one, whatever place it has. num_largest_distance()
+ * gives the distance instead of its place, and NaN when there is one.
+ *
+ * @param const double *first
+ *   One array.
+ * @param const double *second
+ *   The other one.
+ * @param size_t *place_out
+ *   Receives the place of the largest distance, counted from 0; the first one of several equal
+ *   distances, which is 0 for two arrays that are the same. It is SIZE_MAX when there is none.
+ * @param size_t count
+ *   How many values each array has.
+ *
+ * @return bool
+ *   true when there is one; false for arrays that are empty or have only distances that are NaN.
+ */
+static inline bool num_has_largest_distance(const double *first, const double *second, size_t *place_out, size_t count) {
+  double largest = -1.0; // Below every distance, also below 0.
+  *place_out = SIZE_MAX;
+  for (size_t i = 0; i < count; i++) {
+    double distance = fabs(first[i] - second[i]);
+    if (distance > largest) {
+      largest = distance;
+      *place_out = i;
+    }
+  }
+  return largest >= 0.0;
+}
+
+/**
  * Add up the values of an array of doubles, from the first one to the last one.
  *
  * @param const double *values
