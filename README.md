@@ -70,10 +70,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is eight headers: each function is `static inline`, so there is no library file. The
 newest version is on the [releases
 page](https://github.com/adrian-tech-enthusiast/libnum/releases). These commands install version
-2.0.0:
+2.1.0:
 
 ```bash
-VERSION=v2.0.0
+VERSION=v2.1.0
 for header in num num_array num_bits num_check num_float num_long_double num_rows num_size; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libnum/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done
@@ -142,6 +142,7 @@ A question gives a `bool`, and the answer for NaN is no.
 | `bool num_is_finite(double value)`, `num_is_finitef()`, `num_is_finitel()` | neither infinite nor NaN? Right under Valgrind too, where `isfinite()` is wrong for a `long double` |
 | `bool num_is_finite_positive(double value)` | finite, and above 0? |
 | `bool num_is_finite_non_negative(double value)` | finite, and 0 or above? |
+| `bool num_is_whole(double value)` | finite, and without decimals? |
 | `bool num_is_probability(double value)`, `num_is_probabilityf()`, `num_is_probabilityl()` | from 0 to 1? |
 | `bool num_is_probability_below_one(double value)` | from 0 up to 1, without 1? |
 | `bool num_is_between(double value, double smallest, double largest)` | between two others, or one of them? |
