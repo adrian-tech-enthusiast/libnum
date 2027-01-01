@@ -24,6 +24,8 @@
 #include <stdlib.h>
 #include <test.h>
 #include "../include/num.h"
+#include "../include/num_float.h"
+#include "../include/num_long_double.h"
 #include "array_step_unit_tests.h"
 
 /**
@@ -551,10 +553,84 @@ static int check_places(void) {
   return failure_count;
 }
 
+/**
+ * Fill and clear arrays of float. Look at the value in front of each one too, and at those
+ * behind it.
+ *
+ * @return int
+ *   How many checks failed.
+ */
+static int check_float_steps(void) {
+  static const size_t counts[] = {0, 1, 2, MOST_VALUES};
+  int failure_count = 0;
+  for (size_t c = 0; c < sizeof(counts) / sizeof(counts[0]); c++) {
+    size_t count = counts[c];
+    float room[ROOM_SIZE];
+    unit_test_mark_values(room, ROOM_SIZE, sizeof(room[0]));
+    num_fillf(0.1F, &room[1], count);
+    size_t wrong_count = 0;
+    for (size_t i = 1; i <= count; i++) {
+      wrong_count += (size_t)(room[i] != 0.1F);
+    }
+    num_clearf(&room[1], count);
+    size_t left_count = 0;
+    for (size_t i = 1; i <= count; i++) {
+      left_count += (size_t)(room[i] != 0.0F);
+    }
+    size_t change_count = unit_test_count_changes(room, 1, sizeof(room[0]));
+    change_count += unit_test_count_changes(&room[count + 1], ROOM_SIZE - 1 - count, sizeof(room[0]));
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "%zu values, and nothing beside them", count); // The room is enough for each number.
+    failure_count += unit_test_report("num_fillf()", wrong_count == 0 && change_count == 0, name);
+    failure_count += unit_test_report("num_clearf()", left_count == 0 && change_count == 0, name);
+  }
+  num_fillf(0.1F, NULL, 0); // The sanitizers stop a function that uses NULL here.
+  num_clearf(NULL, 0);
+  return failure_count;
+}
+
+/**
+ * Fill and clear arrays of long double. Look at the value in front of each one too, and at those
+ * behind it.
+ *
+ * @return int
+ *   How many checks failed.
+ */
+static int check_long_double_steps(void) {
+  static const size_t counts[] = {0, 1, 2, MOST_VALUES};
+  int failure_count = 0;
+  for (size_t c = 0; c < sizeof(counts) / sizeof(counts[0]); c++) {
+    size_t count = counts[c];
+    long double room[ROOM_SIZE];
+    unit_test_mark_values(room, ROOM_SIZE, sizeof(room[0]));
+    num_filll(0.1L, &room[1], count);
+    size_t wrong_count = 0;
+    for (size_t i = 1; i <= count; i++) {
+      wrong_count += (size_t)(room[i] != 0.1L);
+    }
+    num_clearl(&room[1], count);
+    size_t left_count = 0;
+    for (size_t i = 1; i <= count; i++) {
+      left_count += (size_t)(room[i] != 0.0L);
+    }
+    size_t change_count = unit_test_count_changes(room, 1, sizeof(room[0]));
+    change_count += unit_test_count_changes(&room[count + 1], ROOM_SIZE - 1 - count, sizeof(room[0]));
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "%zu values, and nothing beside them", count); // The room is enough for each number.
+    failure_count += unit_test_report("num_filll()", wrong_count == 0 && change_count == 0, name);
+    failure_count += unit_test_report("num_clearl()", left_count == 0 && change_count == 0, name);
+  }
+  num_filll(0.1L, NULL, 0); // The sanitizers stop a function that uses NULL here.
+  num_clearl(NULL, 0);
+  return failure_count;
+}
+
 /** {@inheritdoc} */
 int run_array_step_unit_tests(void) {
   int failure_count = check_steps();
   failure_count += check_shifted_copies();
   failure_count += check_places();
+  failure_count += check_float_steps();
+  failure_count += check_long_double_steps();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
