@@ -95,6 +95,7 @@ int main(void) {
   double weight_sum = num_sum(weights, count);
   size_t best = 0;
   if (!num_are_finite(scores, count) || !num_is_finite_positive(weight_sum) || !num_has_largest(scores, &best, count)) {
+    fprintf(stderr, "Error: the scores and the weights have to be finite numbers, and the sum of the weights has to be above 0.\n");
     return 1;
   }
   double weighted_sum = num_dot_product(weights, scores, count);
