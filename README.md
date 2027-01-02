@@ -208,6 +208,7 @@ results, and the count is the last argument:
 | `void num_fill(double value, double *values_out, size_t count)`, `num_fillf()`, `num_filll()` | sets it to one number |
 | `void num_clear(double *values_out, size_t count)`, `num_clearf()`, `num_clearl()` | sets it to 0 |
 | `void num_fill_places(size_t *places_out, size_t count)` | writes its own place into it: 0, 1, 2 and so on, for an order to shuffle or sort, or a pool to draw from |
+| `void num_sort_sizes(size_t *sizes, size_t count)` | sorts it, the smallest size first; made for short arrays |
 | `void num_copy(const double *source, double *copies_out, size_t count)` | copies it, also when the arrays share a part |
 | `void num_add(const double *first, const double *second, double *sums_out, size_t count)` | first + second |
 | `void num_subtract(const double *first, const double *second, double *differences_out, size_t count)` | first - second |

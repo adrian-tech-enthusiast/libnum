@@ -21,7 +21,9 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include <test.h>
 #include <test_arrays.h>
 #include "../include/num.h"
@@ -39,6 +41,11 @@
  * The room for the results: one number stands before them, and at least one behind them.
  */
 #define ROOM_SIZE (MOST_VALUES + 2)
+
+/**
+ * The room for the sizes that are sorted: five, and one behind them.
+ */
+#define SORTED_ROOM 6
 
 /**
  * The room for the name of a check.
@@ -555,6 +562,67 @@ static size_t check_places(void) {
 }
 
 /**
+ * An array for num_sort_sizes(), and what stands in it afterwards.
+ */
+struct sort_case {
+
+  /**
+   * What the array is, for the report.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * How many of its sizes are sorted.
+   *
+   * @var size_t count.
+   */
+  size_t count;
+
+  /**
+   * The array before.
+   *
+   * @var size_t sizes[SORTED_ROOM].
+   */
+  size_t sizes[SORTED_ROOM];
+
+  /**
+   * The array afterwards. What stands behind the count is the same as before.
+   *
+   * @var size_t expected_sizes[SORTED_ROOM].
+   */
+  size_t expected_sizes[SORTED_ROOM];
+};
+
+/**
+ * Check that num_sort_sizes() sorts as many sizes as the count says, and none behind them.
+ *
+ * @return size_t
+ *   How many checks failed.
+ */
+static size_t check_sorted_sizes(void) {
+  static const struct sort_case cases[] = {
+    {.name = "no size", .count = 0, .sizes = {2, 1}, .expected_sizes = {2, 1}},
+    {.name = "one size", .count = 1, .sizes = {2, 1}, .expected_sizes = {2, 1}},
+    {.name = "two sizes, and a smaller one behind them", .count = 2, .sizes = {2, 1, 0}, .expected_sizes = {1, 2, 0}},
+    {.name = "sizes in order", .count = 5, .sizes = {1, 2, 3, 4, 5}, .expected_sizes = {1, 2, 3, 4, 5}},
+    {.name = "the largest size first, and 0 last", .count = 5, .sizes = {SIZE_MAX, 4, 3, 2, 0, 1}, .expected_sizes = {0, 2, 3, 4, SIZE_MAX, 1}},
+    {.name = "equal sizes", .count = 5, .sizes = {3, 1, 3, 1, 2}, .expected_sizes = {1, 1, 2, 3, 3}},
+  };
+  size_t failure_count = 0;
+  for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+    size_t sizes[SORTED_ROOM];
+    memcpy(sizes, cases[i].sizes, sizeof(sizes));
+    num_sort_sizes(sizes, cases[i].count);
+    int order = memcmp(sizes, cases[i].expected_sizes, sizeof(sizes));
+    failure_count += unit_test_report("num_sort_sizes()", cases[i].name, order == 0);
+  }
+  num_sort_sizes(NULL, 0); // The sanitizers stop a function that uses NULL here.
+  return failure_count;
+}
+
+/**
  * Fill and clear arrays of float. Look at the value in front of each one too, and at those
  * behind it.
  *
@@ -633,6 +701,7 @@ size_t run_array_step_unit_tests(void) {
   size_t failure_count = check_steps();
   failure_count += check_shifted_copies();
   failure_count += check_places();
+  failure_count += check_sorted_sizes();
   failure_count += check_float_steps();
   failure_count += check_long_double_steps();
   return failure_count;
