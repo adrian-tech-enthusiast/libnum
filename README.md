@@ -70,10 +70,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is eight headers: each function is `static inline`, so there is no library file. The
 newest version is on the [releases
 page](https://github.com/adrian-tech-enthusiast/libnum/releases). These commands install version
-2.2.0:
+2.2.1:
 
 ```bash
-VERSION=v2.2.0
+VERSION=v2.2.1
 for header in num num_array num_bits num_check num_float num_long_double num_rows num_size; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libnum/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done
@@ -95,6 +95,7 @@ int main(void) {
   double weight_sum = num_sum(weights, count);
   size_t best = 0;
   if (!num_are_finite(scores, count) || !num_is_finite_positive(weight_sum) || !num_has_largest(scores, &best, count)) {
+    fprintf(stderr, "Error: the scores and the weights have to be finite numbers, and the sum of the weights has to be above 0.\n");
     return 1;
   }
   double weighted_sum = num_dot_product(weights, scores, count);

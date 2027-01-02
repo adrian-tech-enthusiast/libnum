@@ -32,7 +32,8 @@
  *
  * Every function is static inline: they are small and called often, so the compiler can place
  * their code where they are called. Those whose names begin with num_internal_ are parts of
- * another one, and no program calls them.
+ * another one, and no program calls them. None keeps anything between two calls, so several threads
+ * can use them at the same time.
  */
 
 #ifndef NUM_H
