@@ -296,4 +296,28 @@ static inline void num_fill_places(size_t *places_out, size_t count) {
   }
 }
 
+/**
+ * Sort an array of sizes, the smallest one first.
+ *
+ * It puts each size into its place among those in front of it (Knuth, The Art of Computer
+ * Programming, volume 3, section 5.2.1: insertion). So it is made for short arrays: the time can
+ * grow with the square of the count. For long ones, take qsort() of C.
+ *
+ * @param size_t *sizes
+ *   The sizes. They are sorted in their own array.
+ * @param size_t count
+ *   How many there are. With 0 or 1 nothing changes.
+ */
+static inline void num_sort_sizes(size_t *sizes, size_t count) {
+  for (size_t i = 1; i < count; i++) {
+    size_t size = sizes[i];
+    size_t place = i;
+    while (place > 0 && sizes[place - 1] > size) {
+      sizes[place] = sizes[place - 1];
+      place--;
+    }
+    sizes[place] = size;
+  }
+}
+
 #endif // NUM_SIZE_H
